@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calories">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#f3f5f1">
+<title>My Calorie Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one phone-width column. Day summary (ring + macro bars) on top, meals below, a fixed action bar at the bottom, bottom sheets for adding food, goals and colour. */
+/* Colour plan: every token is a low-saturation tint of one hue (--h). The colour picker only changes --h, --as (accent saturation) and --ts (tint strength). */
+:root {
+  --h: 145; --as: 24%; --ts: 1;
+  --font-display: "Bricolage Grotesque", ui-rounded, -apple-system, system-ui, sans-serif;
+  --font-body: "Figtree", -apple-system, system-ui, "Segoe UI", sans-serif;
+}
+:root, .pal {
+  --bg: hsl(var(--h) calc(var(--ts) * 16%) 95.5%);
+  --surface: hsl(var(--h) calc(var(--ts) * 30%) 99.3%);
+  --ink: hsl(var(--h) calc(var(--ts) * 14%) 15%);
+  --muted: hsl(var(--h) calc(var(--ts) * 7%) 43%);
+  --line: hsl(var(--h) calc(var(--ts) * 14%) 88.5%);
+  --accent: hsl(var(--h) var(--as) 40%);
+  --accent-soft: hsl(var(--h) calc(var(--as) * 0.9) 91.5%);
+  --accent-ink: hsl(var(--h) 20% 99%);
+  --protein: hsl(145 38% 35%);
+  --carbs: hsl(45 72% 39%);
+  --fat: hsl(214 46% 43%);
+  --fibre: hsl(26 40% 42%);
+  --gold: hsl(51 96% 50%);
+  --gold-soft: hsl(54 100% 90%);
+  --bar-under: hsl(178 38% 64%);
+  --bar-over: hsl(12 58% 74%);
+  --bar-pro: hsl(262 30% 57%);
+  --over: hsl(356 42% 51%);
+  --shadow: 0 1px 2px hsl(var(--h) 20% 20% / .05), 0 6px 20px hsl(var(--h) 20% 20% / .05);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]), :root:not([data-theme="light"]) .pal {
+    --bg: hsl(var(--h) calc(var(--ts) * 12%) 8%);
+    --surface: hsl(var(--h) calc(var(--ts) * 10%) 12%);
+    --ink: hsl(var(--h) calc(var(--ts) * 12%) 91%);
+    --muted: hsl(var(--h) calc(var(--ts) * 7%) 62%);
+    --line: hsl(var(--h) calc(var(--ts) * 9%) 20%);
+    --accent: hsl(var(--h) var(--as) 67%);
+    --accent-soft: hsl(var(--h) calc(var(--as) * 0.6) 19%);
+    --accent-ink: hsl(var(--h) 30% 10%);
+    --protein: hsl(145 34% 55%); --carbs: hsl(46 64% 55%); --fat: hsl(214 50% 65%); --fibre: hsl(26 46% 64%); --gold: hsl(52 92% 58%); --gold-soft: hsl(52 45% 17%); --bar-under: hsl(178 30% 42%); --bar-over: hsl(12 44% 52%); --bar-pro: hsl(262 38% 70%); --over: hsl(356 55% 69%);
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.22);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"], :root[data-theme="dark"] .pal {
+  --bg: hsl(var(--h) calc(var(--ts) * 12%) 8%);
+  --surface: hsl(var(--h) calc(var(--ts) * 10%) 12%);
+  --ink: hsl(var(--h) calc(var(--ts) * 12%) 91%);
+  --muted: hsl(var(--h) calc(var(--ts) * 7%) 62%);
+  --line: hsl(var(--h) calc(var(--ts) * 9%) 20%);
+  --accent: hsl(var(--h) var(--as) 67%);
+  --accent-soft: hsl(var(--h) calc(var(--as) * 0.6) 19%);
+  --accent-ink: hsl(var(--h) 30% 10%);
+  --protein: hsl(145 34% 55%); --carbs: hsl(46 64% 55%); --fat: hsl(214 50% 65%); --fibre: hsl(26 46% 64%); --gold: hsl(52 92% 58%); --gold-soft: hsl(52 45% 17%); --bar-under: hsl(178 30% 42%); --bar-over: hsl(12 44% 52%); --bar-pro: hsl(262 38% 70%); --over: hsl(356 55% 69%);
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.22);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.4;
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.app {
+  max-width: 520px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 12px) max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 104px) max(16px, env(safe-area-inset-left));
+  display: grid; gap: 14px;
+}
+
+/* Date bar */
+.datebar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; }
+.iconbtn { width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; }
+.iconbtn:disabled { opacity: .35; cursor: default; }
+.iconbtn svg { width: 20px; height: 20px; }
+.datelabel { text-align: center; }
+.datelabel h1 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+.datelabel p { margin: 0; color: var(--muted); font-size: 14px; }
+.datelabel button { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 600; font-size: 14px; }
+
+/* Summary */
+.card { background: var(--surface); border-radius: 20px; box-shadow: var(--shadow); }
+.summary { padding: 18px; display: grid; grid-template-columns: 132px 1fr; gap: 18px; align-items: center; }
+.ring { position: relative; width: 132px; height: 132px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .track { stroke: var(--line); }
+.ring .prog { stroke: var(--accent); transition: stroke-dashoffset .5s ease; }
+.ring.over .prog { stroke: var(--over); }
+.ring-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ring-center strong { font-family: var(--font-display); font-size: 32px; line-height: 1; font-weight: 700; }
+.ring-center span { font-size: 13px; color: var(--muted); }
+.ring.over .ring-center strong { color: var(--over); }
+.kcal-line { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+.kcal-line b { color: var(--ink); font-weight: 600; }
+.macros { display: grid; gap: 11px; }
+.macro-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.macro-head .val { text-align: right; }
+.macro-head .name { font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.macro-head .name::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+.macro-head .val { color: var(--muted); }
+.macro-head .val b { color: var(--ink); font-weight: 600; }
+.macro-head .val .overtxt { color: var(--over); font-weight: 600; }
+.macro-head .val .mettxt { color: var(--c); font-weight: 600; }
+.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 4px; }
+.bar i { display: block; height: 100%; border-radius: 4px; background: var(--c); width: 0; transition: width .5s ease; }
+.m-p { --c: var(--protein); } .m-c { --c: var(--carbs); } .m-f { --c: var(--fat); } .m-fib { --c: var(--fibre); }
+@media (max-width: 370px) { .summary { grid-template-columns: 1fr; justify-items: center; } .summary .macros-wrap { width: 100%; } }
+
+/* Status note */
+.note { font-size: 13px; color: var(--muted); text-align: center; display: flex; gap: 6px; align-items: center; justify-content: center; }
+.note .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.note.cloud .dot { background: var(--accent); }
+.note.error { color: var(--over); } .note.error .dot { background: var(--over); }
+
+/* Meals */
+.meal { padding: 6px 0; overflow: hidden; }
+.meal-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 8px; gap: 12px; }
+.meal-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.meal-head .mk { color: var(--muted); font-size: 14px; margin-left: 6px; font-weight: 500; }
+.addbtn { border: 0; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 14px; padding: 7px 12px; border-radius: 999px; min-height: 34px; }
+.addbtn:disabled { opacity: .4; cursor: default; }
+.entries { list-style: none; margin: 0; padding: 0; }
+.entry { border-top: 1px solid var(--line); }
+.entry button { width: 100%; text-align: left; background: none; border: 0; padding: 11px 16px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
+.entry .en { font-weight: 600; overflow-wrap: anywhere; }
+.entry .ek { font-weight: 600; text-align: right; }
+.entry .em { color: var(--muted); font-size: 13px; }
+.entry .eu { color: var(--muted); font-size: 13px; text-align: right; }
+.empty { border-top: 1px solid var(--line); padding: 12px 16px 14px; color: var(--muted); font-size: 14px; }
+
+/* Bottom bar */
+.actionbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  padding: 12px max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(16px, env(safe-area-inset-left));
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+}
+.actionbar .inner { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: 1fr auto auto; gap: 10px; }
+.datasec { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 16px; display: grid; gap: 10px; }
+.datasec h3 { margin: 0; font-size: 16px; }
+.datasec .hint { margin: 0; }
+.datasec .row2 { gap: 10px; }
+.pastebox summary { color: var(--accent); font-weight: 600; font-size: 14px; cursor: pointer; padding: 4px 0; }
+.pastebox[open] { display: grid; gap: 10px; }
+.pastebox textarea { width: 100%; font: inherit; font-size: 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.checkrow { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+.checkrow input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
+.field input:disabled { opacity: .7; }
+.primary { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 17px; border-radius: 16px; min-height: 54px; padding: 0 18px; box-shadow: var(--shadow); }
+.primary:disabled { opacity: .5; cursor: default; }
+.secondary { border: 1px solid var(--line); background: var(--surface); font-weight: 600; border-radius: 16px; min-height: 54px; padding: 0 18px; }
+
+/* Sheets */
+.scrim { position: fixed; inset: 0; background: rgba(8,14,10,.42); z-index: 20; opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 560px; margin: 0 auto;
+  background: var(--surface); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.18);
+  max-height: calc(100% - env(safe-area-inset-top) - 24px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 8px max(18px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 18px) max(18px, env(safe-area-inset-left));
+  transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.8,.2,1); visibility: hidden;
+}
+.sheet.open { transform: none; visibility: visible; }
+.grab { width: 38px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 10px; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.sheet-head h2 { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 700; }
+.linkbtn { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 8px 4px; }
+.form { display: grid; gap: 14px; }
+.field { display: grid; gap: 5px; }
+.field label, .lbl { font-size: 13px; font-weight: 600; color: var(--muted); }
+.field input {
+  width: 100%; font-size: 16px; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg);
+  -webkit-appearance: none; appearance: none;
+}
+.field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+.field.p label { color: var(--protein); } .field.c label { color: var(--carbs); } .field.f label { color: var(--fat); } .field.fib label { color: var(--fibre); }
+.seg { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
+#mealSeg { grid-template-columns: repeat(5, minmax(0,1fr)); }
+#mealSeg button { font-size: 13px; padding: 9px 0; }
+.seg.seg2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.results { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); max-height: 300px; overflow-y: auto; }
+.results button { display: grid; gap: 2px; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); background: none; padding: 10px 12px; }
+.results button:first-child { border-top: 0; }
+.results button:active, .results button:focus-visible { background: var(--accent-soft); }
+.results .rn { font-weight: 600; overflow-wrap: anywhere; }
+.results .rm { font-size: 13px; color: var(--muted); }
+.results .rh { font-size: 12px; color: var(--muted); padding: 8px 12px 4px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.srcline { margin: 0; font-size: 13px; color: var(--muted); }
+.srcline b { color: var(--accent); font-weight: 600; }
+.qtyrow { display: grid; grid-template-columns: 1fr 120px; gap: 10px; align-items: stretch; }
+.qtyrow .seg button { font-size: 15px; }
+.seg button { border: 0; background: none; border-radius: 9px; padding: 9px 2px; font-size: 14px; font-weight: 600; color: var(--muted); min-width: 0; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 8px 12px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.chip span { color: var(--muted); margin-left: 4px; }
+.preview { background: var(--bg); border-radius: 12px; padding: 12px 14px; font-size: 14px; color: var(--muted); }
+.preview b { color: var(--ink); }
+.hint { font-size: 13px; color: var(--muted); margin: -6px 0 0; }
+.sheet-actions { display: grid; gap: 10px; grid-template-columns: 1fr; margin-top: 4px; }
+.danger { border: 0; background: none; color: var(--over); font-weight: 600; padding: 12px; }
+.err { color: var(--over); font-size: 14px; font-weight: 600; min-height: 0; margin: 0; }
+.err:empty { display: none; }
+
+
+/* Achievements */
+.summary.achieved { background: linear-gradient(140deg, var(--gold-soft), var(--surface) 62%); box-shadow: var(--shadow), inset 0 0 0 2px var(--gold); }
+.summary.achieved .ring .prog { stroke: var(--gold); }
+.badge { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; background: var(--gold-soft); color: var(--ink); border-radius: 14px; padding: 10px 12px; font-size: 14px; }
+.badge svg { width: 26px; height: 26px; flex: none; color: var(--ink); fill: var(--gold); }
+.badge b { display: block; font-family: var(--font-display); font-size: 16px; color: var(--ink); }
+.streaks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.streak { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 12px 14px; display: flex; gap: 10px; align-items: center; }
+.streak svg { width: 24px; height: 24px; flex: none; color: var(--protein); }
+.streak.on svg { color: var(--ink); fill: var(--gold); }
+.streak strong { font-family: var(--font-display); font-size: 20px; line-height: 1.1; display: block; }
+.streak span { font-size: 12.5px; color: var(--muted); }
+
+/* Reports */
+.sheet.tall { height: calc(100% - env(safe-area-inset-top) - 10px); }
+.seg.seg3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.rnav { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; margin: 14px 0 10px; }
+.rnav h3 { margin: 0; text-align: center; font-family: var(--font-display); font-size: 20px; }
+.rnav p { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
+.rbody { display: grid; gap: 12px; }
+.rcard { background: var(--bg); border-radius: 16px; padding: 14px; }
+.rcard.achieved { background: linear-gradient(140deg, var(--gold-soft), var(--bg) 70%); box-shadow: inset 0 0 0 2px var(--gold); }
+.rhero { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.rhero .lbl2 { font-size: 13px; color: var(--muted); font-weight: 600; }
+.rhero strong { font-family: var(--font-display); font-size: 34px; line-height: 1; display: block; margin-top: 4px; }
+.rhero strong small { font-size: 15px; color: var(--muted); font-family: var(--font-body); font-weight: 500; margin-left: 4px; }
+.rhero .side { text-align: right; font-size: 13px; color: var(--muted); }
+.chart { width: 100%; height: auto; display: block; margin-top: 10px; }
+.chart text { fill: var(--muted); font-size: 10px; font-family: var(--font-body); }
+.chart .cbar { cursor: pointer; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.rgrid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+.rgrid.rgrid4 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.rtile { background: var(--bg); border-radius: 14px; padding: 12px; display: grid; gap: 4px; min-width: 0; }
+.rtile .k { font-size: 12.5px; font-weight: 600; color: var(--c, var(--muted)); }
+.rtile .v { font-family: var(--font-display); font-size: 22px; line-height: 1.1; }
+.rtile .v small { font-size: 13px; font-family: var(--font-body); color: var(--muted); font-weight: 500; }
+.rtile .s { font-size: 12px; color: var(--muted); }
+.rtile .bar { margin-top: 2px; }
+.row2b { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dots { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--line); }
+.dots i.log { background: none; box-shadow: inset 0 0 0 2px var(--bar-under); }
+.dots i.hit { background: var(--bar-pro); }
+.dots i.gold { background: var(--gold); }
+.rnote { font-size: 12.5px; color: var(--muted); margin: 0; }
+.mcard { width: 100%; border: 0; text-align: left; padding: 6px 0 14px; display: block; color: inherit; font: inherit; }
+.mcard:disabled { cursor: default; }
+.mcard .h2 { font-size: 17px; font-weight: 700; }
+.mbody { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px; }
+.mcol { display: grid; gap: 2px; min-width: 0; }
+.mlbl { font-size: 13px; font-weight: 600; color: var(--muted); }
+.mcol strong { font-family: var(--font-display); font-size: 28px; line-height: 1.1; }
+.mcol strong small { font-size: 14px; color: var(--muted); font-family: var(--font-body); font-weight: 500; margin-left: 4px; }
+.mcol .mnone { color: var(--muted); }
+.mhist { font-size: 15px; margin: 22px 0 8px; }
+.mlist { display: grid; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.mrow { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; border: 0; border-top: 1px solid var(--line); background: none; padding: 11px 14px; text-align: left; }
+.mrow:first-child { border-top: 0; }
+.mrow.on { background: var(--accent-soft); }
+.mwhen { color: var(--muted); font-size: 14px; } .mwhen b { color: var(--ink); font-weight: 600; }
+.mvals { font-weight: 600; font-size: 15px; text-align: right; }
+.mtop { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.mtoggle { width: 170px; }
+.mtoggle button { padding: 6px 2px; }
+.field input[type="date"], .field input[type="time"] { min-height: 48px; }
+.wbody { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 0 16px; }
+.wmain strong { font-family: var(--font-display); font-size: 30px; line-height: 1; display: block; }
+.wmain strong small, .rhero strong small { font-size: 14px; }
+.wmain strong small { color: var(--muted); font-family: var(--font-body); font-weight: 500; margin-left: 4px; }
+.wsub { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
+.wside { text-align: right; }
+.wside b { font-size: 17px; display: block; }
+.wempty { margin: 0; color: var(--muted); font-size: 14px; }
+.wdelta { font-family: var(--font-display); font-size: 20px; color: var(--ink); }
+.rtile.wt { background: var(--surface); }
+.rtile.wt .v { font-size: 17px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <header class="datebar">
+    <button class="iconbtn" id="prev" type="button" aria-label="Previous day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="datelabel"><h1 id="dayTitle">Today</h1><p id="daySub"></p></div>
+    <button class="iconbtn" id="next" type="button" aria-label="Next day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+  </header>
+
+  <section class="card summary" aria-label="Day summary">
+    <div class="ring" id="ring">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="12"/>
+        <circle class="prog" id="ringProg" cx="60" cy="60" r="52" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
+      </svg>
+      <div class="ring-center"><strong class="num" id="ringNum">2000</strong><span id="ringLbl">kcal left</span></div>
+    </div>
+    <div class="macros-wrap">
+      <div class="kcal-line"><span>Eaten <b class="num" id="eaten">0</b></span><span>Goal <b class="num" id="goal">2000</b></span></div>
+      <div class="macros">
+        <div class="m-p"><div class="macro-head"><span class="name">Protein</span><span class="val num" id="vp"></span></div><div class="bar"><i id="bp"></i></div></div>
+        <div class="m-c"><div class="macro-head"><span class="name">Carbs</span><span class="val num" id="vc"></span></div><div class="bar"><i id="bc"></i></div></div>
+        <div class="m-f"><div class="macro-head"><span class="name">Fat</span><span class="val num" id="vf"></span></div><div class="bar"><i id="bf"></i></div></div>
+        <div class="m-fib"><div class="macro-head"><span class="name">Fibre</span><span class="val num" id="vfib"></span></div><div class="bar"><i id="bfib"></i></div></div>
+      </div>
+    </div>
+    <div class="badge" id="dayBadge" hidden></div>
+  </section>
+
+  <div class="streaks" id="streaks" hidden></div>
+
+
+  <div id="meals" style="display:grid;gap:14px"></div>
+  <button class="card mcard" id="measureCard" type="button" aria-label="Measurements: add or view weight and waist" disabled>
+    <span class="meal-head"><span class="h2">Measurements</span><span class="addbtn">+ Add</span></span>
+    <span class="mbody" id="mBody"></span>
+  </button>
+  <p class="note" id="note"><span class="dot"></span><span id="noteText">Loading your log…</span></p>
+</main>
+
+<div class="actionbar"><div class="inner">
+  <button class="primary" id="addFood" type="button" disabled>Add food</button>
+  <button class="secondary" id="openReports" type="button">Reports</button>
+  <button class="secondary" id="openGoals" type="button">Goals</button>
+</div></div>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- Food sheet -->
+<section class="sheet" id="foodSheet" role="dialog" aria-modal="true" aria-labelledby="foodTitle">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2 id="foodTitle">Add food</h2><button class="linkbtn" type="button" data-close>Cancel</button></div>
+  <form class="form" id="foodForm" novalidate>
+    <div class="seg" id="mealSeg" role="group" aria-label="Meal"></div>
+    <div class="field"><label for="fName">Food</label>
+      <input id="fName" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search, e.g. paneer, rice, dal, or type your own" maxlength="80" role="combobox" aria-autocomplete="list" aria-controls="foodList" aria-expanded="false">
+      <div class="results" id="foodList" role="listbox" hidden></div>
+      <p class="srcline" id="srcLine" hidden></p>
+    </div>
+    <div class="field"><label for="fQty">Quantity</label>
+      <div class="qtyrow"><input id="fQty" type="number" inputmode="decimal" min="0" step="1" value="100"><div class="seg seg2" id="unitSeg" role="group" aria-label="Unit"><button type="button" data-unit="g">g</button><button type="button" data-unit="ml">ml</button></div></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="fKcal">Calories</label><input id="fKcal" type="number" inputmode="decimal" min="0" step="1" placeholder="0"></div>
+      <div class="field p"><label for="fP">Protein g</label><input id="fP" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0"></div>
+    </div>
+    <div class="row2">
+      <div class="field c"><label for="fC">Carbs g</label><input id="fC" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0"></div>
+      <div class="field f"><label for="fF">Fat g</label><input id="fF" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0"></div>
+    </div>
+    <div class="row2">
+      <div class="field fib"><label for="fFib">Fibre g</label><input id="fFib" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0"></div>
+    </div>
+    <p class="hint" id="kcalHint">Values are for the quantity above and change with it. You can edit any of them.</p>
+    <div class="preview num" id="foodPreview"></div>
+    <p class="err" id="foodErr"></p>
+    <div class="sheet-actions">
+      <button class="primary" type="submit" id="foodSave">Add to log</button>
+      <button class="danger" type="button" id="foodDelete" hidden>Delete entry</button>
+    </div>
+  </form>
+</section>
+
+<!-- Goals sheet -->
+<section class="sheet" id="goalSheet" role="dialog" aria-modal="true" aria-labelledby="goalTitle">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2 id="goalTitle">Daily goals</h2><button class="linkbtn" type="button" data-close>Cancel</button></div>
+  <form class="form" id="goalForm" novalidate>
+    <div class="field"><label for="gKcal">Calories (kcal)</label><input id="gKcal" type="number" inputmode="numeric" min="0" step="10"></div>
+    <div class="row3">
+      <div class="field p"><label for="gP">Protein g</label><input id="gP" type="number" inputmode="numeric" min="0" step="1"></div>
+      <div class="field c"><label for="gC">Carbs g</label><input id="gC" type="number" inputmode="numeric" min="0" step="1"></div>
+      <div class="field f"><label for="gF">Fat g</label><input id="gF" type="number" inputmode="numeric" min="0" step="1"></div>
+    </div>
+    <div class="row2"><div class="field fib"><label for="gFib">Fibre g</label><input id="gFib" type="number" inputmode="numeric" min="0" step="1"></div></div>
+    <label class="checkrow" for="gAuto"><input id="gAuto" type="checkbox"> Carbs make up the rest of the calories (nearest 5 g)</label>
+    <div class="preview num" id="goalPreview"></div>
+    <button class="secondary" type="button" id="matchKcal">Set calories to match macros</button>
+    <p class="err" id="goalErr"></p>
+    <div class="sheet-actions"><button class="primary" type="submit">Save goals</button></div>
+  </form>
+  <div class="datasec" id="dataSec">
+    <h3>Your data</h3>
+    <p class="hint">Everything is saved on this iPhone. Back up now and then to iCloud Drive or Files, and always before deleting the app icon.</p>
+    <div class="row2"><button class="secondary" type="button" id="backupBtn">Back up</button><button class="secondary" type="button" id="restoreBtn">Restore</button></div>
+    <input type="file" id="restoreFile" accept=".json,application/json,text/plain" hidden>
+    <details class="pastebox"><summary>Restore by pasting instead</summary>
+      <div class="field"><label for="pasteText">Paste the copied data</label><textarea id="pasteText" rows="4"></textarea></div>
+      <button class="secondary" type="button" id="pasteBtn">Restore from pasted data</button>
+    </details>
+    <p class="hint" id="exportMsg" role="status"></p>
+  </div>
+</section>
+
+<!-- Measurements sheet -->
+<section class="sheet tall" id="measureSheet" role="dialog" aria-modal="true" aria-labelledby="measureTitle">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2 id="measureTitle">Measurements</h2><button class="linkbtn" type="button" data-close>Done</button></div>
+  <form class="form" id="measureForm" novalidate>
+    <div class="row2">
+      <div class="field"><label for="mDate">Date</label><input id="mDate" type="date"></div>
+      <div class="field"><label for="mTime">Time</label><input id="mTime" type="time"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="mKg">Weight (kg)</label><input id="mKg" type="number" inputmode="decimal" min="20" max="400" step="0.1"></div>
+      <div class="field"><label for="mCm">Waist (inches)</label><input id="mCm" type="number" inputmode="decimal" min="15" max="100" step="0.1"></div>
+    </div>
+    <p class="hint">Fill in either or both. Measure at the same time each morning, waist at the navel, for the steadiest trend.</p>
+    <p class="err" id="mErr"></p>
+    <div class="sheet-actions"><button class="primary" type="submit" id="mSave">Add measurement</button>
+      <button class="danger" type="button" id="mDelete" hidden>Delete this measurement</button>
+      <button class="linkbtn" type="button" id="mNew" hidden>Add a new one instead</button></div>
+  </form>
+  <h3 class="mhist">History</h3>
+  <div class="mlist" id="mList"></div>
+</section>
+
+<!-- Reports sheet -->
+<section class="sheet tall" id="reportSheet" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2 id="reportTitle">Reports</h2><button class="linkbtn" type="button" data-close>Done</button></div>
+  <div class="seg seg3" id="rTabs" role="tablist" aria-label="Report period">
+    <button type="button" data-tab="week">Week</button><button type="button" data-tab="month">Month</button><button type="button" data-tab="year">Year</button>
+  </div>
+  <div class="rnav">
+    <button class="iconbtn" id="rPrev" type="button" aria-label="Previous period"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div><h3 id="rTitle"></h3><p id="rSub"></p></div>
+    <button class="iconbtn" id="rNext" type="button" aria-label="Next period"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+  </div>
+  <div class="rbody" id="rBody"></div>
+</section>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var MEALS = [["breakfast", "Breakfast"], ["lunch", "Lunch"], ["snacks", "Snacks"], ["dinner", "Dinner"], ["others", "Others"]];
+  // carbs fill the remaining calories, rounded to the nearest 5 g (2300 kcal, 125 P, 70 F → 295 g)
+  function restCarbs(kcal, p, f) { return Math.max(0, Math.round((kcal - p * 4 - f * 9) / 4 / 5) * 5); }
+  var DEFAULT_GOALS = { kcal: 2300, p: 125, f: 70, c: restCarbs(2300, 125, 70), carbsAuto: true, fib: 30 };
+  var SETTINGS_VERSION = 3;
+  var CIRC = 2 * Math.PI * 52;
+
+  // ---------- colours ----------
+  var THEMES = [
+    { id: "red", name: "Red", h: 356, as: 30 },
+    { id: "orange", name: "Orange", h: 22, as: 34 },
+    { id: "yellow", name: "Yellow", h: 44, as: 40 },
+    { id: "green", name: "Green", h: 145, as: 24 },
+    { id: "teal", name: "Teal", h: 178, as: 28 },
+    { id: "blue", name: "Blue", h: 212, as: 30 },
+    { id: "indigo", name: "Indigo", h: 236, as: 26 },
+    { id: "purple", name: "Purple", h: 275, as: 24 },
+    { id: "pink", name: "Pink", h: 330, as: 28 },
+    { id: "graphite", name: "Graphite", h: 215, as: 8, ts: 0.3 }
+  ];
+  function themeById(id) { return THEMES.find(function (t) { return t.id === id; }) || THEMES[3]; }
+  function themeVars(t) { return { "--h": String(t.h), "--as": t.as + "%", "--ts": String(t.ts == null ? 1 : t.ts) }; }
+  function applyTheme(id) {
+    var v = themeVars(themeById(id)), root = document.documentElement.style;
+    Object.keys(v).forEach(function (k) { root.setProperty(k, v[k]); });
+    try { localStorage.setItem("ct1:theme", id); } catch (e) {}
+  }
+  try { applyTheme(localStorage.getItem("ct1:theme") || "green"); } catch (e) { applyTheme("green"); }
+
+  // ---------- dates ----------
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function keyOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function parseKey(k) { var a = k.split("-"); return new Date(+a[0], +a[1] - 1, +a[2]); }
+  function todayKey() { return keyOf(new Date()); }
+  function shiftKey(k, n) { var d = parseKey(k); d.setDate(d.getDate() + n); return keyOf(d); }
+
+  // ---------- state ----------
+  var state = {
+    date: todayKey(),
+    day: { entries: [] },
+    settings: { v: SETTINGS_VERSION, goals: Object.assign({}, DEFAULT_GOALS), recents: [], theme: (function () { try { return localStorage.getItem("ct1:theme") || "green"; } catch (e) { return "green"; } })() },
+    ready: false
+  };
+  var store = { mode: "local", db: null, uid: null };
+  var pending = 0;
+  var sheetMeal = "breakfast";
+  var editingId = null;
+
+  // ---------- local storage (cache + fallback) ----------
+  var LS = "ct1:";
+  function lsGet(k) { try { var v = localStorage.getItem(LS + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function withTimeout(p, ms) {
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej({ code: "timeout" }); }, ms);
+      p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
+    });
+  }
+
+  async function initStore() {
+    if (!window.claude || typeof window.claude.use !== "function") return;
+    try {
+      var parts = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+      var db = parts[0], user = parts[1];
+      if (db && user) {
+        var id = await user.id();
+        if (id) { store.db = db; store.uid = id; store.mode = "cloud"; }
+      }
+    } catch (e) { /* stay local */ }
+  }
+  function ref(key) { return store.db.doc("data/users/" + store.uid + "/" + key); }
+
+  async function fetchDoc(key) {
+    if (store.mode === "cloud") {
+      try {
+        var snap = await withTimeout(ref(key).get(), 10000);
+        if (snap.exists) { var d = clone(snap.data()); lsSet(key, d); return d; }
+        return null;
+      } catch (e) {
+        setNote("error", "Couldn't reach your saved log. Showing the copy on this device.");
+        return lsGet(key);
+      }
+    }
+    return lsGet(key);
+  }
+
+  var queues = {};
+  function persist(key, data) {
+    var body = clone(data);
+    lsSet(key, body);
+    if (store.mode !== "cloud") return;
+    pending++;
+    var r = ref(key);
+    var attempt = function () { return r.set(body); };
+    queues[key] = (queues[key] || Promise.resolve()).then(attempt).catch(function (e) {
+      if (e && e.code === "unavailable") {
+        return new Promise(function (res) { setTimeout(res, 700 + Math.random() * 900); }).then(attempt);
+      }
+      throw e;
+    }).then(function () {
+      setNote("cloud");
+    }, function (e) {
+      if (e && e.code === "quota_exceeded") setNote("error", "Your storage is full, so this change wasn't saved to your account.");
+      else setNote("error", "Couldn't save to your account. It's kept on this device for now.");
+    }).then(function () { pending--; });
+  }
+
+  function dayKey(k) { return "day-" + k; }
+
+  // ---------- loading ----------
+  async function loadSettings() {
+    var s = await fetchDoc("settings");
+    if (s && s.goals) {
+      state.settings.recents = Array.isArray(s.recents) ? s.recents : [];
+      if (s.theme) { state.settings.theme = s.theme; applyTheme(s.theme); }
+      if (s.v === SETTINGS_VERSION) {
+        state.settings.goals = Object.assign({}, DEFAULT_GOALS, s.goals);
+      } else {
+        // one-time move to the updated goals: 2300 kcal, 125 g protein, 70 g fat, carbs fill the rest
+        state.settings.goals = Object.assign({}, DEFAULT_GOALS);
+        state.settings.v = SETTINGS_VERSION;
+        persist("settings", state.settings);
+      }
+    }
+  }
+  var loadToken = 0;
+  async function loadDay() {
+    var my = ++loadToken;
+    var k = state.date;
+    var d = await fetchDoc(dayKey(k));
+    if (my !== loadToken) return;
+    state.day = d && Array.isArray(d.entries) ? d : { entries: [] };
+    if (d || allDays[k]) allDays[k] = state.day;
+    render();
+  }
+
+  // ---------- math ----------
+  function r1(n) { return Math.round(n * 10) / 10; }
+  function fmtG(n) { return n >= 10 ? String(Math.round(n)) : String(r1(n)); }
+  function num(v) { var n = parseFloat(v); return isFinite(n) && n > 0 ? n : 0; }
+  function kcalFromMacros(p, c, f) { return p * 4 + c * 4 + f * 9; }
+  function entryTotals(e) {
+    if (e.qty != null) return { kcal: e.kcal, p: e.p, c: e.c, f: e.f, fib: e.fib || 0 };
+    var s = e.servings || 1;
+    return { kcal: e.kcal * s, p: e.p * s, c: e.c * s, f: e.f * s, fib: (e.fib || 0) * s };
+  }
+  function sum(entries) {
+    return entries.reduce(function (a, e) {
+      var t = entryTotals(e);
+      a.kcal += t.kcal; a.p += t.p; a.c += t.c; a.f += t.f; a.fib += t.fib; return a;
+    }, { kcal: 0, p: 0, c: 0, f: 0, fib: 0 });
+  }
+
+  // ---------- render ----------
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+  function renderHeader() {
+    var t = todayKey(), k = state.date, d = parseKey(k);
+    var title = k === t ? "Today" : k === shiftKey(t, -1) ? "Yesterday" : d.toLocaleDateString(undefined, { weekday: "long" });
+    $("#dayTitle").textContent = title;
+    var sub = $("#daySub");
+    sub.textContent = d.toLocaleDateString(undefined, { day: "numeric", month: "long", year: d.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined });
+    if (k !== t) {
+      sub.appendChild(document.createTextNode(" · "));
+      var b = el("button", null, "Go to today"); b.type = "button";
+      b.addEventListener("click", function () { goTo(todayKey()); });
+      sub.appendChild(b);
+    }
+    $("#next").disabled = k >= t;
+  }
+
+  function renderSummary() {
+    var g = state.settings.goals, tot = sum(state.day.entries);
+    var eaten = Math.round(tot.kcal), goal = Math.round(g.kcal || 0);
+    var left = goal - eaten;
+    $("#eaten").textContent = eaten.toLocaleString();
+    $("#goal").textContent = goal.toLocaleString();
+    var ring = $("#ring");
+    ring.classList.toggle("over", left < 0);
+    $("#ringNum").textContent = Math.abs(left).toLocaleString();
+    $("#ringLbl").textContent = left < 0 ? "kcal over" : "kcal left";
+    var frac = goal > 0 ? Math.min(eaten / goal, 1) : 0;
+    $("#ringProg").setAttribute("stroke-dashoffset", String(CIRC * (1 - frac)));
+    $("#ringProg").style.opacity = frac > 0 ? "1" : "0";
+    ring.setAttribute("aria-label", eaten + " of " + goal + " kcal eaten");
+    [["p", "#vp", "#bp"], ["c", "#vc", "#bc"], ["f", "#vf", "#bf"], ["fib", "#vfib", "#bfib"]].forEach(function (m) {
+      var have = tot[m[0]], want = g[m[0]] || 0, v = $(m[1]);
+      v.textContent = "";
+      var b = el("b", null, fmtG(have)); v.appendChild(b);
+      v.appendChild(document.createTextNode(" / " + Math.round(want) + " g"));
+      if (want > 0 && (m[0] === "p" || m[0] === "fib") && have >= want - 0.05) { v.appendChild(document.createTextNode(" · ")); v.appendChild(el("span", "mettxt", "goal met")); }
+      else if (want > 0 && have > want + 0.05) { v.appendChild(document.createTextNode(" · ")); v.appendChild(el("span", "overtxt", fmtG(have - want) + " over")); }
+      $(m[2]).style.width = (want > 0 ? Math.min(have / want, 1) * 100 : 0) + "%";
+    });
+  }
+
+  function renderMeals() {
+    var wrap = $("#meals"); wrap.textContent = "";
+    MEALS.forEach(function (m) {
+      var list = state.day.entries.filter(function (e) { return e.meal === m[0]; });
+      var tot = sum(list);
+      var card = el("section", "card meal"); card.setAttribute("aria-label", m[1]);
+      var head = el("div", "meal-head");
+      var h = el("h2", null, m[1]);
+      if (list.length) h.appendChild(el("span", "mk num", Math.round(tot.kcal) + " kcal"));
+      head.appendChild(h);
+      var add = el("button", "addbtn", "+ Add"); add.type = "button"; add.disabled = !state.ready;
+      add.setAttribute("aria-label", "Add food to " + m[1]);
+      add.addEventListener("click", function () { openFood(m[0], null); });
+      head.appendChild(add);
+      card.appendChild(head);
+      if (!list.length) {
+        card.appendChild(el("div", "empty", "Nothing logged yet."));
+      } else {
+        var ul = el("ul", "entries");
+        list.forEach(function (e) {
+          var t = entryTotals(e);
+          var li = el("li", "entry"), b = el("button"); b.type = "button";
+          b.setAttribute("aria-label", "Edit " + e.name);
+          b.appendChild(el("span", "en", e.name));
+          b.appendChild(el("span", "ek num", Math.round(t.kcal) + " kcal"));
+          b.appendChild(el("span", "em num", "P " + fmtG(t.p) + " · C " + fmtG(t.c) + " · F " + fmtG(t.f) + (t.fib ? " · Fibre " + fmtG(t.fib) : "") + " g"));
+          b.appendChild(el("span", "eu num", e.qty != null ? r1(e.qty) + " " + (e.unit || "g") : (e.servings && e.servings !== 1) ? "× " + r1(e.servings) : ""));
+          b.addEventListener("click", function () { openFood(e.meal, e.id); });
+          li.appendChild(b); ul.appendChild(li);
+        });
+        card.appendChild(ul);
+      }
+      wrap.appendChild(card);
+    });
+  }
+
+  function render() {
+    renderHeader(); renderSummary(); renderMeals(); renderAchievements();
+    $("#addFood").disabled = !state.ready;
+  }
+
+  var noteState = "loading";
+  function setNote(kind, msg) {
+    noteState = kind;
+    var n = $("#note"); n.className = "note " + kind;
+    $("#noteText").textContent = msg || (kind === "cloud" ? "Saved to your Claude account, so it syncs across devices" : localNote());
+  }
+
+  // ---------- navigation ----------
+  function goTo(k) { if (k > todayKey()) return; state.date = k; state.day = { entries: [] }; render(); loadDay(); }
+  $("#prev").addEventListener("click", function () { goTo(shiftKey(state.date, -1)); });
+  $("#next").addEventListener("click", function () { goTo(shiftKey(state.date, 1)); });
+
+  // ---------- sheets ----------
+  var openSheet = null, lastFocus = null;
+  function showSheet(id) {
+    lastFocus = document.activeElement;
+    openSheet = $(id); openSheet.classList.add("open"); $("#scrim").classList.add("open");
+  }
+  function closeSheet() {
+    if (!openSheet) return;
+    openSheet.classList.remove("open"); $("#scrim").classList.remove("open"); openSheet = null;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (lastFocus && lastFocus.focus) try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
+  }
+  $("#scrim").addEventListener("click", closeSheet);
+  document.querySelectorAll("[data-close]").forEach(function (b) { b.addEventListener("click", closeSheet); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !e.defaultPrevented) closeSheet(); });
+
+  // meal segmented control
+  var seg = $("#mealSeg");
+  MEALS.forEach(function (m) {
+    var b = el("button", null, m[1]); b.type = "button"; b.dataset.meal = m[0];
+    b.addEventListener("click", function () { sheetMeal = m[0]; syncSeg(); });
+    seg.appendChild(b);
+  });
+  function syncSeg() { seg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.meal === sheetMeal)); }); }
+
+  function mealForNow() {
+    var h = new Date().getHours() + new Date().getMinutes() / 60;
+    return h < 11 ? "breakfast" : h < 16 ? "lunch" : h < 19 ? "snacks" : "dinner";
+  }
+
+  var F = { name: $("#fName"), qty: $("#fQty"), kcal: $("#fKcal"), p: $("#fP"), c: $("#fC"), f: $("#fF"), fib: $("#fFib") };
+  // [name, hindi, kcal, protein, carbs, fat, unit, source, fibre] per 100 g (or 100 ml)
+  var FOODS = [["Amaranth seed, black","Ramdana",356,14.6,60.0,5.7,"g","IFCT 2017",7.0],["Amaranth seed, pale brown","Ramdana",356,13.3,61.5,5.6,"g","IFCT 2017",7.5],["Bajra","Bajra",348,11.0,61.8,5.4,"g","IFCT 2017",11.5],["Barley","Jau",316,10.9,61.3,1.3,"g","IFCT 2017",15.6],["Jowar","Jowar",334,10.0,67.7,1.7,"g","IFCT 2017",10.2],["Maize, dry","Makka",334,8.8,64.8,3.8,"g","IFCT 2017",12.2],["Maize, tender, local","Makka",120,3.6,22.7,1.4,"g","IFCT 2017",3.7],["Maize, tender, sweet","Makka",97,4.2,16.4,1.4,"g","IFCT 2017",3.3],["Quinoa","",328,13.1,53.6,5.5,"g","IFCT 2017",14.7],["Ragi","Ragi",321,7.2,66.8,1.9,"g","IFCT 2017",11.2],["Rice flakes","Poha",354,7.4,76.8,1.1,"g","IFCT 2017",3.5],["Rice puffed","Muramure",362,7.5,77.7,1.6,"g","IFCT 2017",2.6],["Rice, raw, brown","Chawal",354,9.2,74.8,1.2,"g","IFCT 2017",4.4],["Rice, parboiled, milled","Usna chawal",352,7.8,77.2,0.6,"g","IFCT 2017",3.7],["Rice, raw, milled","Chawal",356,7.9,78.2,0.5,"g","IFCT 2017",2.8],["Samai","Shavan",346,10.1,65.5,3.9,"g","IFCT 2017",7.7],["Varagu","",332,8.9,66.2,2.5,"g","IFCT 2017",6.4],["Wheat flour, refined","Maida",352,10.4,74.3,0.8,"g","IFCT 2017",2.8],["Wheat flour, atta","Atta",320,10.6,64.2,1.5,"g","IFCT 2017",11.4],["Wheat, whole","Gehun",322,10.6,64.7,1.5,"g","IFCT 2017",11.2],["Wheat, bulgur","Dalia",342,10.8,69.1,1.4,"g","IFCT 2017",8.8],["Wheat, semolina","Gehun suji",334,11.4,68.4,0.7,"g","IFCT 2017",9.7],["Wheat, vermicelli","Siwain",333,9.7,70.4,0.5,"g","IFCT 2017",9.3],["Wheat, vermicelli, roasted","Siwain",340,10.4,71.4,0.5,"g","IFCT 2017",9.6],["Bengal gram, dal","Chan-ki-dal",329,21.6,46.7,5.3,"g","IFCT 2017",15.2],["Bengal gram, whole","Chana, Kala chana",287,18.8,39.6,5.1,"g","IFCT 2017",25.2],["Black gram, dal","Urad dal",324,23.1,51.0,1.7,"g","IFCT 2017",11.9],["Black gram, whole","Chhilke wali urad dal",291,22.0,44.0,1.6,"g","IFCT 2017",20.4],["Cowpea, brown","Lobia",320,20.4,54.6,1.1,"g","IFCT 2017",11.5],["Cowpea, white","Lobia",320,21.2,53.8,1.1,"g","IFCT 2017",11.7],["Field bean, black","Sem",276,19.9,43.5,0.9,"g","IFCT 2017",23.4],["Field bean, brown","Sem",283,19.9,45.2,1.0,"g","IFCT 2017",22.4],["Field bean, white","Sem",280,19.8,44.5,0.9,"g","IFCT 2017",23.0],["Green gram, dal","Mug dal",326,23.9,52.6,1.4,"g","IFCT 2017",9.4],["Green gram, whole","Mung",294,22.5,46.1,1.1,"g","IFCT 2017",17.0],["Horse gram, whole","Kulthi",330,21.7,57.2,0.6,"g","IFCT 2017",7.9],["Lentil dal","Masoor dal",322,24.4,52.5,0.8,"g","IFCT 2017",10.4],["Lentil whole, brown","Masur dal",299,22.5,48.5,0.6,"g","IFCT 2017",16.8],["Lentil whole, yellowish","Masur dal",298,22.9,47.9,0.6,"g","IFCT 2017",16.7],["Moth bean","Motha",309,19.8,52.1,1.8,"g","IFCT 2017",15.1],["Peas, dry","Sukhi Matar",303,20.4,48.9,1.9,"g","IFCT 2017",17.0],["Rajmah, black","Rajmah",298,19.0,49.6,1.6,"g","IFCT 2017",17.7],["Rajmah, brown","Rajmah",298,19.5,48.8,1.7,"g","IFCT 2017",16.9],["Rajmah, red","Rajmah",299,19.9,48.6,1.8,"g","IFCT 2017",16.6],["Red gram, dal","",331,21.7,55.2,1.6,"g","IFCT 2017",9.1],["Red gram, whole","Arhar sabud",274,20.5,42.5,1.4,"g","IFCT 2017",22.8],["Ricebean","Meth",302,20.0,51.3,0.7,"g","IFCT 2017",13.4],["Soya bean, brown","Bhatmas",381,35.6,12.8,19.8,"g","IFCT 2017",21.6],["Soya bean, white","Bhatmas",377,37.8,10.2,19.4,"g","IFCT 2017",22.6],["Agathi leaves","Agasthi",71,8.0,5.2,1.4,"g","IFCT 2017",8.6],["Amaranth leaves, green","Chaulai",37,3.3,2.3,0.7,"g","IFCT 2017",4.4],["Amaranth leaves, red mix","Chaulai",41,3.9,2.4,0.6,"g","IFCT 2017",4.9],["Amaranth leaves, red and green mix","Chaulai",38,3.1,2.9,0.5,"g","IFCT 2017",4.6],["Amaranth spinosus, leaves, green mix","Kantewali-notya",34,3.5,1.6,0.4,"g","IFCT 2017",5.1],["Amaranth spinosus, leaves, red and green mix","Kantewali-notya",31,2.8,1.4,0.3,"g","IFCT 2017",5.6],["Basella leaves","Palak",20,1.6,2.0,0.5,"g","IFCT 2017",2.2],["Bathua leaves","Bathua sagu",28,2.5,2.6,0.4,"g","IFCT 2017",4.0],["Beet greens","Chukandhar sag",35,2.4,3.9,0.8,"g","IFCT 2017",3.6],["Betel leaves, big (kolkata)","Pan ka patha",48,2.5,7.4,0.8,"g","IFCT 2017",2.1],["Betel leaves, small","Pan ka patha",44,2.6,6.2,0.8,"g","IFCT 2017",2.0],["Brussels sprouts","Choote gobi",44,4.3,5.1,0.5,"g","IFCT 2017",4.3],["Cabbage, Chinese","",18,1.6,2.4,0.1,"g","IFCT 2017",2.0],["Cabbage, collard greens","",30,3.6,2.8,0.3,"g","IFCT 2017",3.0],["Cabbage, green","Bandh gobi",22,1.4,3.2,0.1,"g","IFCT 2017",2.8],["Cabbage, violet","Bandh gobi",23,1.4,3.5,0.2,"g","IFCT 2017",2.2],["Cauliflower leaves","Phul gobi patta",35,3.9,3.4,0.4,"g","IFCT 2017",3.4],["Colocasia leaves, green","Arvi ka sag",52,3.4,3.7,1.4,"g","IFCT 2017",5.6],["Drumstick leaves","Saijan patta",79,6.4,5.6,1.6,"g","IFCT 2017",8.2],["Fenugreek leaves","Methi sag",41,3.7,2.2,0.8,"g","IFCT 2017",4.9],["Garden cress","Halim ka patta",50,5.6,4.5,0.8,"g","IFCT 2017",2.6],["Gogu leaves, green","Pitwa",36,1.9,4.1,1.1,"g","IFCT 2017",4.6],["Gogu leaves, red","Pitwa",37,1.9,4.2,1.1,"g","IFCT 2017",3.9],["Knol-Khol, leaves","Ganth gobi ka sag",43,3.1,6.2,0.3,"g","IFCT 2017",2.8],["Lettuce","Salad ka patta",22,1.5,3.0,0.3,"g","IFCT 2017",1.8],["Mustard leaves","Sarson ka sag",36,3.5,2.4,0.5,"g","IFCT 2017",3.9],["Pak Choi leaves","",16,1.4,1.8,0.2,"g","IFCT 2017",1.9],["Parsley","",73,5.5,9.4,1.1,"g","IFCT 2017",3.9],["Ponnaganni","Saranthi sag",62,5.3,5.2,0.7,"g","IFCT 2017",6.7],["Pumpkin leaves, tender","Kumhra sag",44,4.2,4.8,0.7,"g","IFCT 2017",2.2],["Radish leaves","Muli ka sag",26,2.2,2.8,0.5,"g","IFCT 2017",1.8],["Rumex leaves","",20,1.6,2.3,0.3,"g","IFCT 2017",1.3],["Spinach","Palak",24,2.1,2.0,0.6,"g","IFCT 2017",2.4],["Tamarind leaves, tender",", P. Imli patte",89,5.8,10.0,0.5,"g","IFCT 2017",10.7],["Ash gourd","Petha",23,0.8,2.8,0.1,"g","IFCT 2017",3.4],["Bamboo shoot, tender","Baans",16,1.3,1.7,0.3,"g","IFCT 2017",1.6],["Bean scarlet, tender","Sem",43,2.9,5.2,1.0,"g","IFCT 2017",4.5],["Bitter gourd, jagged, teeth ridges, elongate","Karela",27,1.4,2.8,0.2,"g","IFCT 2017",3.8],["Bitter gourd, jagged, teeth ridges, short","Karela",25,1.3,2.5,0.2,"g","IFCT 2017",3.5],["Bitter gourd, jagged, smooth ridges, elongate","Karela",25,1.6,2.3,0.3,"g","IFCT 2017",3.7],["Bottle gourd, elongate, pale green","Lowki",14,0.5,1.7,0.1,"g","IFCT 2017",2.1],["Bottle gourd, round, pale green","Lowki",17,0.4,2.5,0.1,"g","IFCT 2017",2.1],["Bottle gourd, elongate, dark green","Lowki",16,0.5,2.2,0.1,"g","IFCT 2017",2.1],["Brinjal-1","Baingan",27,1.8,3.5,0.4,"g","IFCT 2017",3.6],["Brinjal-2","Baingan",29,1.8,2.7,0.3,"g","IFCT 2017",4.0],["Brinjal-3","Baingan",30,1.4,3.4,0.3,"g","IFCT 2017",4.3],["Brinjal-4","Baingan",30,1.5,3.2,0.3,"g","IFCT 2017",4.0],["Brinjal-5","Baingan",32,1.4,4.0,0.3,"g","IFCT 2017",4.1],["Brinjal-6","Baingan",29,1.5,3.3,0.3,"g","IFCT 2017",3.7],["Brinjal-7","Baingan",28,1.4,3.1,0.4,"g","IFCT 2017",3.3],["Brinjal-8","Baingan",33,1.8,3.8,0.3,"g","IFCT 2017",4.0],["Brinjal-9","Baingan",31,1.5,3.5,0.3,"g","IFCT 2017",4.0],["Brinjal-10","Baingan",33,1.7,4.1,0.2,"g","IFCT 2017",3.9],["Brinjal-11","Baingan",31,1.4,3.5,0.3,"g","IFCT 2017",4.1],["Brinjal-12","Baingan",28,1.6,2.7,0.3,"g","IFCT 2017",3.9],["Brinjal-13","Baingan",30,1.5,4.5,0.3,"g","IFCT 2017",3.9],["Brinjal-14","Baingan",30,1.6,3.3,0.3,"g","IFCT 2017",3.9],["Brinjal-15","Baingan",33,1.6,4.0,0.3,"g","IFCT 2017",4.0],["Brinjal-16","Baingan",29,1.3,3.5,0.3,"g","IFCT 2017",3.7],["Brinjal-17","Baingan",27,1.2,2.9,0.4,"g","IFCT 2017",3.9],["Brinjal-18","Baingan",34,1.5,4.1,0.3,"g","IFCT 2017",4.4],["Brinjal-19","Baingan",29,1.3,3.4,0.3,"g","IFCT 2017",4.0],["Brinjal-20","Baingan",29,1.4,3.1,0.3,"g","IFCT 2017",3.7],["Brinjal-21","Baingan",32,1.4,3.9,0.3,"g","IFCT 2017",3.9],["Brinjal - all varieties","Baingan",31,1.5,3.5,0.3,"g","IFCT 2017",4.0],["Broad beans","Bakla",42,3.9,2.1,0.1,"g","IFCT 2017",8.6],["Capsicum, green","Shimla mirch",16,1.1,1.8,0.3,"g","IFCT 2017",2.1],["Capsicum, red","Shimla mirch",20,1.5,2.1,0.5,"g","IFCT 2017",2.2],["Capsicum, yellow","Shimla mirch",19,1.4,1.9,0.4,"g","IFCT 2017",2.2],["Cauliflower","Phul gobi",28,2.1,2.0,0.4,"g","IFCT 2017",3.7],["Celery stalk","Ajmud",20,1.0,2.3,0.2,"g","IFCT 2017",2.1],["Cho-cho-marrow","Cho-cho-marrow",19,0.7,3.5,0.1,"g","IFCT 2017",1.6],["Cluster beans","Gaur-ki-phalli",40,3.5,4.9,0.4,"g","IFCT 2017",4.8],["Colocasia, stem, black","Arwi-ki-dandi",24,0.8,3.8,0.3,"g","IFCT 2017",3.0],["Colocasia, stem, green","Arwi-ki-dandi",19,0.9,2.9,0.2,"g","IFCT 2017",2.3],["Corn, Baby","",73,2.7,11.7,1.3,"g","IFCT 2017",6.1],["Cucumber, green, elongate","Kheera, Kachumbar",20,0.7,3.5,0.2,"g","IFCT 2017",2.1],["Cucumber, green, short","Kheera, Kachumbar",17,0.8,2.8,0.2,"g","IFCT 2017",2.1],["Cucumber, orange, round","Kakadi",20,1.0,3.0,0.2,"g","IFCT 2017",2.5],["Drumstick","Saijan-ki-phalli",40,2.6,3.8,0.1,"g","IFCT 2017",6.8],["Field beans, tender, broad","Sem",40,3.1,2.8,0.6,"g","IFCT 2017",5.6],["Field beans, tender, lean","Sem",44,3.7,2.9,0.6,"g","IFCT 2017",6.2],["French beans, country","Bakla",32,2.5,2.7,0.3,"g","IFCT 2017",4.4],["French beans, hybrid","Bakla",29,2.1,2.6,0.2,"g","IFCT 2017",4.2],["Jack fruit, raw","Kathal",40,2.0,3.5,0.3,"g","IFCT 2017",7.7],["Jack fruit, seed, mature","Kathal",92,5.8,11.8,0.4,"g","IFCT 2017",8.6],["Knol - Khol","Kohl-rabi",21,1.6,1.4,0.3,"g","IFCT 2017",2.8],["Kovai, big","Konduri, Kowai",22,1.4,2.0,0.2,"g","IFCT 2017",3.0],["Kovai, small","Konduri, Kowai",23,1.2,2.4,0.2,"g","IFCT 2017",3.2],["Ladies finger","Bhindi",33,2.1,3.6,0.2,"g","IFCT 2017",4.1],["Mango, green, raw","Katcha Aam",49,0.7,10.6,0.1,"g","IFCT 2017",3.0],["Onion, stalk","Pyaz",33,2.1,3.0,0.3,"g","IFCT 2017",5.2],["Papaya, raw","Katcha pepita",24,0.5,4.4,0.2,"g","IFCT 2017",2.3],["Parwar","Parwal",24,1.4,3.5,0.3,"g","IFCT 2017",2.6],["Peas, fresh","Matar",81,7.2,11.9,0.1,"g","IFCT 2017",6.3],["Plantain, flower","Kele-ka phool",31,1.5,2.1,0.6,"g","IFCT 2017",5.2],["Plantain, green","Kele (hara)",80,1.2,17.6,0.2,"g","IFCT 2017",3.6],["Plantain, stem","Kele-ka-tana",39,0.3,8.6,0.2,"g","IFCT 2017",2.1],["Pumpkin, green, cylindrical","Kaddu",25,0.9,4.2,0.2,"g","IFCT 2017",2.5],["Pumpkin, orange, round","Kaddu",23,0.8,4.0,0.2,"g","IFCT 2017",2.6],["Red gram, tender, fresh","Arhar ki fali",124,8.1,19.5,0.9,"g","IFCT 2017",5.9],["Ridge gourd","Torai",13,0.9,1.7,0.1,"g","IFCT 2017",1.8],["Ridge gourd, smooth skin","Torai",15,1.0,2.2,0.1,"g","IFCT 2017",1.9],["Snake gourd, long, pale green","Chachinda",16,1.0,1.3,0.2,"g","IFCT 2017",2.3],["Snake gourd, long, dark green","Chachinda",15,0.9,1.2,0.2,"g","IFCT 2017",2.3],["Snake gourd, short","Chachinda",18,0.5,2.1,0.3,"g","IFCT 2017",2.3],["Tinda, tender","Tinda",17,1.0,1.9,0.2,"g","IFCT 2017",2.0],["Tomato, green","Tamator",21,1.1,3.2,0.3,"g","IFCT 2017",1.6],["Tomato, ripe, hybrid","Tamator",19,0.8,3.2,0.2,"g","IFCT 2017",1.6],["Tomato, ripe, local","Tamator",20,0.9,2.7,0.5,"g","IFCT 2017",1.8],["Zucchini, green","Sabed kaddu",20,1.1,2.3,0.5,"g","IFCT 2017",2.3],["Zucchini, yellow","Sabed kaddu",19,1.3,2.2,0.4,"g","IFCT 2017",1.8],["Apple, big","Sev",62,0.3,13.1,0.6,"g","IFCT 2017",2.6],["Apple, green","Sev",51,0.5,10.7,0.5,"g","IFCT 2017",2.5],["Apple, small","Sev",64,0.3,13.9,0.5,"g","IFCT 2017",2.1],["Apple, small, Kashmir","Sev",64,0.3,14.0,0.6,"g","IFCT 2017",2.1],["Apricot, dried","Khoomani",316,3.2,72.6,0.7,"g","IFCT 2017",3.3],["Apricot, processed","Khoomani",56,1.5,10.9,0.6,"g","IFCT 2017",0.6],["Avocado fruit","Makhanphal",144,3.0,1.8,13.9,"g","IFCT 2017",6.7],["Bael fruit","Bel",136,2.6,28.2,0.6,"g","IFCT 2017",6.3],["Banana, ripe, montham","Kela",111,1.2,24.9,0.3,"g","IFCT 2017",2.2],["Banana, ripe, poovam","Kela",106,1.5,23.4,0.3,"g","IFCT 2017",2.3],["Banana, ripe, red","Kela",112,1.3,25.2,0.3,"g","IFCT 2017",2.0],["Banana, ripe, robusta","Kela",105,1.2,23.6,0.3,"g","IFCT 2017",1.9],["Black berry","Kala Jamun",54,0.9,10.6,0.6,"g","IFCT 2017",4.3],["Cherries, red","Gilas",60,1.5,11.9,0.5,"g","IFCT 2017",2.1],["Currants, black","Munakka",54,1.5,9.9,0.5,"g","IFCT 2017",4.1],["Custard apple","Sharifa",99,1.6,20.4,0.7,"g","IFCT 2017",5.1],["Dates, dry, pale brown","Chuhara",320,2.5,74.9,0.3,"g","IFCT 2017",8.9],["Dates, dry, dark brown","Khajur",311,2.4,72.7,0.3,"g","IFCT 2017",9.1],["Dates, processed","Khajur",286,1.2,68.0,0.4,"g","IFCT 2017",6.5],["Fig","Anjeer",82,2.0,16.3,0.4,"g","IFCT 2017",4.6],["Goosberry","Amla",36,0.3,4.4,0.2,"g","IFCT 2017",7.8],["Grapes, seeded, round, black","Angoor",61,0.8,13.2,0.3,"g","IFCT 2017",1.4],["Grapes, seeded, round, green","Angoor",56,0.8,12.2,0.3,"g","IFCT 2017",1.2],["Grapes, seeded, round, red","Angoor",58,0.9,12.6,0.3,"g","IFCT 2017",1.3],["Grapes, seedless, oval, black","Angoor",94,1.4,20.5,0.5,"g","IFCT 2017",1.6],["Grapes, seedless, round, green","Angoor",54,0.6,11.8,0.3,"g","IFCT 2017",1.3],["Grapes, seedless, round, black","Angoor",89,1.2,19.9,0.3,"g","IFCT 2017",1.1],["Guava, white flesh","Amrud",46,1.4,5.1,0.3,"g","IFCT 2017",8.6],["Guava, pink flesh","Amrud",58,1.2,9.1,0.2,"g","IFCT 2017",7.4],["Jack fruit, ripe","Kathal",72,2.7,14.0,0.1,"g","IFCT 2017",3.6],["Jambu fruit, ripe","Jamun",56,0.8,12.3,0.2,"g","IFCT 2017",3.1],["Karonda fruit","Balalak, dindimi",46,1.1,2.9,1.7,"g","IFCT 2017",7.2],["Lemon, juice","Nimbhu",8,0.4,0.0,0.8,"g","IFCT 2017",0.0],["Lime, sweet, pulp","Mosambi",27,0.8,5.2,0.2,"g","IFCT 2017",2.1],["Litchi","Lichi",54,1.0,11.4,0.3,"g","IFCT 2017",1.3],["Mango, ripe, banganapalli","Aam (paka)",42,0.5,8.2,0.6,"g","IFCT 2017",1.9],["Mango, ripe, gulabkhas","Aam (paka)",50,0.5,10.3,0.5,"g","IFCT 2017",1.7],["Mango, ripe, himsagar","Aam (paka)",45,0.5,9.0,0.5,"g","IFCT 2017",1.6],["Mango, ripe, kesar","Aam (paka)",55,0.5,11.4,0.6,"g","IFCT 2017",2.0],["Mango, ripe, neelam","Aam (paka)",43,0.7,8.2,0.6,"g","IFCT 2017",1.8],["Mango, ripe, paheri","Aam (paka)",45,0.7,8.7,0.6,"g","IFCT 2017",2.0],["Mango, ripe, totapari","Aam (paka)",59,0.4,12.8,0.5,"g","IFCT 2017",1.7],["Mangosteen","Mangustan",52,0.6,11.4,0.2,"g","IFCT 2017",1.9],["Manila tamarind","Ganga imli/ Jangal jalebi",82,3.6,13.5,1.1,"g","IFCT 2017",4.4],["Musk melon, orange flesh","Kharbooja",23,0.4,4.2,0.3,"g","IFCT 2017",1.5],["Musk melon, yellow flesh","Kharbooja",28,0.5,5.4,0.3,"g","IFCT 2017",1.5],["Orange, pulp","Santra",37,0.7,7.9,0.1,"g","IFCT 2017",1.3],["Palm fruit, tender","Tar",24,0.5,4.9,0.1,"g","IFCT 2017",2.4],["Papaya, ripe","Papita",24,0.4,4.6,0.2,"g","IFCT 2017",2.8],["Peach","Aroo",40,0.9,7.8,0.4,"g","IFCT 2017",2.1],["Pear","Nashpati",45,0.4,8.1,0.3,"g","IFCT 2017",4.5],["Phalsa","Falsa",71,1.7,15.1,0.1,"g","IFCT 2017",4.5],["Pineapple","Ananas",43,0.5,9.4,0.2,"g","IFCT 2017",3.5],["Plum","Alubokhara",57,0.6,12.1,0.4,"g","IFCT 2017",2.1],["Pomegranate, maroon seeds","Anar",55,1.3,11.6,0.1,"g","IFCT 2017",2.8],["Pummelo","Chakotra",50,0.7,10.6,0.4,"g","IFCT 2017",0.8],["Raisins, dried, black","Kishmish",306,2.6,71.3,0.3,"g","IFCT 2017",3.9],["Raisins, dried, golden","Kishmish",297,2.8,68.8,0.3,"g","IFCT 2017",4.6],["Rambutan","Rambutan",73,0.7,16.8,0.2,"g","IFCT 2017",1.0],["Sapota","Chiku",90,0.9,13.9,1.3,"g","IFCT 2017",9.6],["Soursop","Shul-ram fal",62,0.7,11.9,0.9,"g","IFCT 2017",5.0],["Star fruit","Kazmal/Kamrakh",26,0.8,4.5,0.4,"g","IFCT 2017",2.8],["Strawberry","",25,1.0,3.4,0.6,"g","IFCT 2017",2.5],["Tamarind, pulp","Imli",288,2.9,67.3,0.1,"g","IFCT 2017",5.3],["Water melon, dark green (sugar baby)","Tarbuj",20,0.6,3.9,0.2,"g","IFCT 2017",0.7],["Water melon, pale green","Tarbuj",17,0.6,3.0,0.2,"g","IFCT 2017",0.8],["Wood Apple","Kaith",78,3.1,7.5,3.6,"g","IFCT 2017",5.2],["Zizyphus","Ber",49,1.3,9.4,0.3,"g","IFCT 2017",3.7],["Beet root","Chukandar",36,1.9,6.2,0.1,"g","IFCT 2017",3.3],["Carrot, orange","Gajar",33,0.9,5.5,0.5,"g","IFCT 2017",4.2],["Carrot, red","Gajar",38,1.0,6.7,0.5,"g","IFCT 2017",4.5],["Colocasia","Arwi",89,3.3,17.9,0.2,"g","IFCT 2017",3.2],["Lotus root","Kamal gatta, Kamal kakdi",79,1.9,14.7,0.9,"g","IFCT 2017",4.7],["Potato, brown skin, big","Alu",70,1.5,14.9,0.2,"g","IFCT 2017",1.7],["Potato, brown skin, small","Alu",61,1.4,12.9,0.2,"g","IFCT 2017",1.7],["Potato, red skin","Alu",73,1.8,15.4,0.2,"g","IFCT 2017",1.7],["Radish, elongate, red skin","Muli",32,0.7,6.7,0.1,"g","IFCT 2017",2.5],["Radish, elongate, white skin","Muli",32,0.8,6.6,0.1,"g","IFCT 2017",2.6],["Radish, round, red skin","Muli",31,0.9,6.1,0.2,"g","IFCT 2017",2.3],["Radish, round, white skin","Muli",31,0.8,6.1,0.1,"g","IFCT 2017",2.4],["Sweet potato, brown skin","Shakarkand",109,1.3,24.2,0.3,"g","IFCT 2017",4.0],["Sweet potato, pink skin","Shakarkand",108,1.3,23.9,0.3,"g","IFCT 2017",3.9],["Tapioca","Simla alu",80,1.0,17.8,0.2,"g","IFCT 2017",4.6],["Water Chestnut",", Mar. Shingara",96,0.9,21.5,0.4,"g","IFCT 2017",3.0],["Yam, elephant","Zimikandha",84,2.6,17.5,0.1,"g","IFCT 2017",4.2],["Yam, ordinary","Sooran",83,2.2,17.6,0.2,"g","IFCT 2017",4.1],["Yam, wild","Suaralu",103,3.1,20.9,0.3,"g","IFCT 2017",4.6],["Chillies, green-1","Hara Mirchi",46,2.6,6.3,0.7,"g","IFCT 2017",4.9],["Chillies, green-2","Hara Mirchi",47,2.3,5.3,0.8,"g","IFCT 2017",5.1],["Chillies, green-3","Hara Mirchi",40,2.4,5.2,0.8,"g","IFCT 2017",5.1],["Chillies, green-4","Hara Mirchi",45,2.3,6.6,0.7,"g","IFCT 2017",4.2],["Chillies, green-5","Hara Mirchi",43,2.0,6.6,0.7,"g","IFCT 2017",4.0],["Chillies, green-6","Hara Mirchi",49,3.0,5.3,0.6,"g","IFCT 2017",5.2],["Chillies, green-7","Hara Mirchi",46,2.1,5.6,0.6,"g","IFCT 2017",5.0],["Chillies, green - all varieties","Hara Mirchi",42,2.4,5.9,0.7,"g","IFCT 2017",4.8],["Coriander leaves","Hara dhania",37,3.5,1.9,0.7,"g","IFCT 2017",4.7],["Curry leaves","Gandhela",91,7.4,4.5,1.1,"g","IFCT 2017",16.8],["Garlic, big clove","Lehsan",124,6.9,21.9,0.2,"g","IFCT 2017",5.2],["Garlic, small clove","Lehsan",123,6.8,21.8,0.1,"g","IFCT 2017",5.5],["Garlic, single clove, Kashmir","Lehsan",125,6.1,23.5,0.2,"g","IFCT 2017",4.0],["Ginger, fresh","Adrak",55,2.2,9.0,0.8,"g","IFCT 2017",5.4],["Mango ginger","Aam adhrak",42,1.4,7.0,0.7,"g","IFCT 2017",4.7],["Mint leaves","Pudina",46,4.7,2.4,0.7,"g","IFCT 2017",5.9],["Onion, big","Pyaz",48,1.5,9.6,0.2,"g","IFCT 2017",2.5],["Onion, small","Pyaaz Kali",57,1.8,11.6,0.2,"g","IFCT 2017",1.2],["Asafoetida","Hing",332,6.3,72.0,1.3,"g","IFCT 2017",5.1],["Cardamom, green","Elaychi",255,8.1,47.8,2.6,"g","IFCT 2017",23.1],["Cardamom, black","Badi elaychi",271,6.7,52.5,2.8,"g","IFCT 2017",23.5],["Chillies, red","Mirchi",288,12.7,29.5,6.4,"g","IFCT 2017",31.1],["Cloves","Lavang",243,5.9,18.7,8.4,"g","IFCT 2017",34.5],["Coriander seeds","Dhania",341,10.7,13.0,17.5,"g","IFCT 2017",44.8],["Cumin seeds","Jira",304,13.9,22.6,16.6,"g","IFCT 2017",30.4],["Fenugreek seeds","Methi",290,25.4,10.6,5.7,"g","IFCT 2017",47.5],["Mace","Avithri",356,6.2,26.5,24.4,"g","IFCT 2017",20.3],["Nutmeg","Jaiphal",464,6.3,27.6,36.5,"g","IFCT 2017",12.0],["Omum","Ajwan",357,15.9,24.5,21.1,"g","IFCT 2017",20.6],["Pippali","Pipli",274,10.5,35.7,2.3,"g","IFCT 2017",34.1],["Pepper, black","Kalimirchi",276,10.1,36.2,2.7,"g","IFCT 2017",33.2],["Poppy seeds","Postdana",423,20.3,12.4,30.4,"g","IFCT 2017",26.7],["Turmeric powder","Haldi",281,7.7,49.2,5.0,"g","IFCT 2017",21.4],["Almond","Badam",609,18.4,3.0,58.5,"g","IFCT 2017",13.1],["Arecanut, dried, brown","Supari",351,5.8,70.4,4.3,"g","IFCT 2017",11.4],["Arecanut, dried, red color","Supari",353,6.5,70.3,4.5,"g","IFCT 2017",11.1],["Arecanut, fresh","Supari",245,2.7,45.0,5.5,"g","IFCT 2017",7.6],["Cashew nut","Kaju",583,18.8,25.5,45.2,"g","IFCT 2017",3.9],["Coconut, kernal, dry","Nariyal",624,7.3,8.0,63.3,"g","IFCT 2017",15.9],["Coconut, kernel, fresh","Nariyal",409,3.8,6.3,41.4,"g","IFCT 2017",10.4],["Garden cress, seeds","Halim",445,23.4,33.7,23.7,"g","IFCT 2017",8.3],["Gingelly seeds, black","Til",508,19.2,10.3,43.1,"g","IFCT 2017",17.2],["Gingelly seeds, brown","Til",516,21.6,9.8,43.2,"g","IFCT 2017",17.2],["Gingelly seeds, white","Til",520,21.7,10.8,43.0,"g","IFCT 2017",17.0],["Ground nut","Moog phali",520,23.6,17.3,39.6,"g","IFCT 2017",10.4],["Mustard seeds","Rai",510,19.5,16.8,40.2,"g","IFCT 2017",14.1],["Linseeds","Alsi",444,18.6,11.0,35.7,"g","IFCT 2017",26.2],["Niger seeds, black","Kala til",512,18.9,23.0,38.6,"g","IFCT 2017",10.9],["Niger seeds, gray","Kala til",509,18.3,20.6,39.5,"g","IFCT 2017",11.0],["Pine seed","Chilgoza",594,12.6,26.8,48.8,"g","IFCT 2017",3.8],["Pistachio nuts","Pista",539,23.4,15.8,42.5,"g","IFCT 2017",10.6],["Safflower seeds","Kardi",473,17.7,30.2,30.9,"g","IFCT 2017",13.5],["Sunflower seeds","Surya mukhi",586,23.5,6.8,51.9,"g","IFCT 2017",10.8],["Walnut","Akhrot",671,14.9,10.1,64.3,"g","IFCT 2017",5.4],["Jaggery, cane","Gud",354,1.9,84.9,0.2,"g","IFCT 2017",0.0],["Sugarcane, juice","Ganne-ka-ras",58,0.2,13.1,0.4,"g","IFCT 2017",0.6],["Button mushroom, fresh","",33,3.7,2.0,0.4,"g","IFCT 2017",3.1],["Chicken mushroom, fresh","",21,1.8,2.8,0.2,"g","IFCT 2017",2.0],["Shiitake mushroom, fresh","",58,3.2,9.0,0.8,"g","IFCT 2017",3.0],["Oyster mushroom, dried","",312,19.0,33.1,2.9,"g","IFCT 2017",39.1],["Toddy","Tarai",24,0.2,5.7,0.0,"g","IFCT 2017",0.0],["Coconut Water","Nariyal ka pani",15,0.3,3.2,0.2,"g","IFCT 2017",0.0],["Milk, whole, Buffalo","Bhains ka dhood",107,3.7,8.4,6.6,"g","IFCT 2017",0.0],["Milk, whole, Cow","Gai ka doodh",73,3.3,4.9,4.5,"g","IFCT 2017",0.0],["Paneer","Chhena",258,18.9,12.4,14.8,"g","IFCT 2017",0.0],["Khoa","",316,16.3,16.5,20.6,"g","IFCT 2017",0.0],["Egg, poultry, whole, raw","",135,13.3,0.0,9.2,"g","IFCT 2017",0.0],["Egg, poultry, white, raw","",45,10.8,0.0,0.1,"g","IFCT 2017",0.0],["Egg, poultry, yolk, raw","",297,15.7,0.0,26.3,"g","IFCT 2017",0.0],["Egg, poultry, whole, boiled","",148,13.4,0.0,10.5,"g","IFCT 2017",0.0],["Egg, poultry, white, boiled","",53,12.4,0.0,0.3,"g","IFCT 2017",0.0],["Egg, poultry, yolk, boiled","",308,16.1,0.0,27.5,"g","IFCT 2017",0.0],["Egg, poultry, omlet","",170,16.5,0.0,11.6,"g","IFCT 2017",0.0],["Egg, country hen, whole, raw","",168,13.1,0.0,13.0,"g","IFCT 2017",0.0],["Egg, country hen, whole, boiled","",183,14.4,0.0,14.1,"g","IFCT 2017",0.0],["Egg, country hen, omlet","",204,14.8,0.0,16.3,"g","IFCT 2017",0.0],["Egg, duck, whole, boiled","",176,13.8,0.0,13.6,"g","IFCT 2017",0.0],["Egg, duck, whole, raw","",182,14.6,0.0,13.8,"g","IFCT 2017",0.0],["Egg, duck, whole, omlet","",192,15.1,0.0,14.8,"g","IFCT 2017",0.0],["Egg, quial, whole, raw","",152,12.4,0.0,11.5,"g","IFCT 2017",0.0],["Egg, quial, whole, boiled","",155,13.0,0.0,11.5,"g","IFCT 2017",0.0],["Chicken, poultry, leg, skinless","",192,19.4,0.0,12.6,"g","IFCT 2017",0.0],["Chicken, poultry, thigh, skinless","",200,18.2,0.0,14.2,"g","IFCT 2017",0.0],["Chicken, poultry, breast, skinless","",168,21.8,0.0,9.0,"g","IFCT 2017",0.0],["Chicken, poultry, wing, skinless","",193,17.4,0.0,13.8,"g","IFCT 2017",0.0],["Poultry, chicken, liver","",124,21.6,0.0,4.1,"g","IFCT 2017",0.0],["Poultry, chicken, gizzard","",92,18.2,0.0,2.1,"g","IFCT 2017",0.0],["Country hen, leg, with skin","",173,17.0,0.0,11.7,"g","IFCT 2017",0.0],["Country hen, thigh, with skin","",188,18.3,0.0,12.8,"g","IFCT 2017",0.0],["Country hen, breast, with skin","",180,22.1,0.0,10.2,"g","IFCT 2017",0.0],["Country hen, wing, with skin","",183,18.6,0.0,12.1,"g","IFCT 2017",0.0],["Duck, meat, with skin","",131,19.1,0.0,6.0,"g","IFCT 2017",0.0],["Emu, meat, skinless","",133,22.6,0.0,4.6,"g","IFCT 2017",0.0],["Guinea fowl, meat, with skin","",112,20.5,0.0,3.2,"g","IFCT 2017",0.0],["Pigeon, meat, with skin","",126,17.9,0.0,6.0,"g","IFCT 2017",0.0],["Quail, meat, skinless","",138,20.9,0.0,6.0,"g","IFCT 2017",0.0],["Turkey, leg, with skin","",155,20.3,0.0,8.2,"g","IFCT 2017",0.0],["Turkey, thigh, with skin","",139,20.5,0.0,6.3,"g","IFCT 2017",0.0],["Turkey, breast, with skin","",160,22.0,0.0,8.0,"g","IFCT 2017",0.0],["Turkey, wing, with skin","",184,21.9,0.0,10.8,"g","IFCT 2017",0.0],["Goat, shoulder, meat","",188,20.3,0.0,11.9,"g","IFCT 2017",0.0],["Goat, chops","",136,20.4,0.0,6.0,"g","IFCT 2017",0.0],["Goat, legs","",160,22.1,0.0,7.9,"g","IFCT 2017",0.0],["Goat, brain","",127,13.8,0.0,8.1,"g","IFCT 2017",0.0],["Goat, tongue","",189,16.6,0.0,13.7,"g","IFCT 2017",0.0],["Goat, lungs","",96,16.9,0.0,3.1,"g","IFCT 2017",0.0],["Goat, heart","",118,19.4,0.0,4.4,"g","IFCT 2017",0.0],["Goat, liver","",126,20.3,0.0,4.9,"g","IFCT 2017",0.0],["Goat, tripe","",92,15.4,0.0,3.4,"g","IFCT 2017",0.0],["Goat, spleen","",96,18.4,0.0,2.4,"g","IFCT 2017",0.0],["Goat, kidneys","",89,15.6,0.0,2.9,"g","IFCT 2017",0.0],["Goat, tube (small intestine)","",125,12.9,0.0,8.3,"g","IFCT 2017",0.0],["Goat, testis","",71,12.3,0.0,2.4,"g","IFCT 2017",0.0],["Sheep, shoulder","",201,18.2,0.0,14.3,"g","IFCT 2017",0.0],["Sheep, chops","",119,18.0,0.0,5.2,"g","IFCT 2017",0.0],["Sheep, leg","",164,21.4,0.0,8.7,"g","IFCT 2017",0.0],["Sheep, brain","",118,13.1,0.0,7.3,"g","IFCT 2017",0.0],["Sheep, tongue","",187,16.6,0.0,13.5,"g","IFCT 2017",0.0],["Sheep, lungs","",87,16.1,0.0,2.4,"g","IFCT 2017",0.0],["Sheep, heart","",106,18.2,0.0,3.7,"g","IFCT 2017",0.0],["Sheep, liver","",134,22.3,0.0,4.9,"g","IFCT 2017",0.0],["Sheep, tripe","",104,16.8,0.0,4.0,"g","IFCT 2017",0.0],["Sheep, spleen","",92,16.0,0.0,3.0,"g","IFCT 2017",0.0],["Sheep, kidneys","",92,16.2,0.0,2.9,"g","IFCT 2017",0.0],["Beef, shoulder","",212,20.6,0.0,14.6,"g","IFCT 2017",0.0],["Beef, chops","",140,19.8,0.0,6.7,"g","IFCT 2017",0.0],["Beef, round (leg)","",157,22.6,0.0,7.4,"g","IFCT 2017",0.0],["Beef, brain","",125,10.6,0.0,9.3,"g","IFCT 2017",0.0],["Beef, tongue","",175,15.6,0.0,12.6,"g","IFCT 2017",0.0],["Beef, lungs","",84,15.7,0.0,2.3,"g","IFCT 2017",0.0],["Beef, heart","",103,17.7,0.0,3.6,"g","IFCT 2017",0.0],["Beef, liver","",119,20.7,0.0,4.0,"g","IFCT 2017",0.0],["Beef, tripe","",76,13.1,0.0,2.5,"g","IFCT 2017",0.0],["Beef, spleen","",90,17.4,0.0,2.2,"g","IFCT 2017",0.0],["Beef, kidneys","",105,17.1,0.0,4.0,"g","IFCT 2017",0.0],["Calf, shoulder","",151,21.0,0.0,7.5,"g","IFCT 2017",0.0],["Calf, chops","",125,22.5,0.0,3.9,"g","IFCT 2017",0.0],["Calf, round (leg)","",147,21.1,0.0,6.9,"g","IFCT 2017",0.0],["Calf, brain","",107,9.8,0.0,7.6,"g","IFCT 2017",0.0],["Calf, tongue","",176,17.8,0.0,11.8,"g","IFCT 2017",0.0],["Calf, heart","",110,18.8,0.0,3.8,"g","IFCT 2017",0.0],["Calf, liver","",120,21.0,0.0,4.0,"g","IFCT 2017",0.0],["Calf, spleen","",91,17.7,0.0,2.1,"g","IFCT 2017",0.0],["Calf, kidneys","",92,15.2,0.0,3.5,"g","IFCT 2017",0.0],["Mithun, shoulder","",176,19.1,0.0,11.1,"g","IFCT 2017",0.0],["Mithun, chops","",128,18.2,0.0,6.1,"g","IFCT 2017",0.0],["Mithun, round (leg)","",116,19.6,0.0,4.1,"g","IFCT 2017",0.0],["Pork, shoulder","",237,17.4,0.0,18.8,"g","IFCT 2017",0.0],["Pork, chops","",179,19.4,0.0,11.3,"g","IFCT 2017",0.0],["Pork, ham","",240,18.8,0.0,18.6,"g","IFCT 2017",0.0],["Pork, lungs","",86,15.1,0.0,2.7,"g","IFCT 2017",0.0],["Pork, heart","",109,16.3,0.0,4.9,"g","IFCT 2017",0.0],["Pork, liver","",116,19.9,0.0,3.9,"g","IFCT 2017",0.0],["Pork, stomach","",131,15.4,0.0,7.8,"g","IFCT 2017",0.0],["Pork, spleen","",85,15.1,0.0,2.7,"g","IFCT 2017",0.0],["Pork, kidneys","",91,14.3,0.0,3.6,"g","IFCT 2017",0.0],["Pork, tube (small intestine)","",140,15.0,0.0,9.0,"g","IFCT 2017",0.0],["Hare, shoulder","",144,21.1,0.0,6.6,"g","IFCT 2017",0.0],["Hare, chops","",106,20.6,0.0,2.5,"g","IFCT 2017",0.0],["Hare, leg","",120,20.5,0.0,4.2,"g","IFCT 2017",0.0],["Rabbit, shoulder","",152,20.0,0.0,8.0,"g","IFCT 2017",0.0],["Rabbit, chops","",135,22.6,0.0,4.9,"g","IFCT 2017",0.0],["Rabbit, leg","",140,21.3,0.0,6.0,"g","IFCT 2017",0.0],["Allathi","",97,21.8,0.0,1.0,"g","IFCT 2017",0.0],["Aluva","",104,21.6,0.0,1.8,"g","IFCT 2017",0.0],["Anchovy","",88,19.9,0.0,0.8,"g","IFCT 2017",0.0],["Ari fish","",99,22.0,0.0,1.1,"g","IFCT 2017",0.0],["Betki","",68,15.3,0.0,0.3,"g","IFCT 2017",0.0],["Black snapper","",90,19.5,0.0,1.2,"g","IFCT 2017",0.0],["Bombay duck","",69,13.5,0.0,1.0,"g","IFCT 2017",0.0],["Bommuralu","",116,22.3,0.0,2.9,"g","IFCT 2017",0.0],["Cat fish","",109,22.2,0.0,2.1,"g","IFCT 2017",0.0],["Chakla","",97,20.2,0.0,1.7,"g","IFCT 2017",0.0],["Chappal","",76,17.2,0.0,0.7,"g","IFCT 2017",0.0],["Chelu","",87,20.0,0.0,0.7,"g","IFCT 2017",0.0],["Chembali","",97,20.1,0.0,1.8,"g","IFCT 2017",0.0],["Eri meen","",109,22.3,0.0,2.0,"g","IFCT 2017",0.0],["Gobro","",87,19.4,0.0,0.9,"g","IFCT 2017",0.0],["Guitar fish","",96,22.6,0.0,0.4,"g","IFCT 2017",0.0],["Hilsa","Hilsa",259,21.8,0.0,18.5,"g","IFCT 2017",0.0],["Jallal","",100,21.6,0.0,1.5,"g","IFCT 2017",0.0],["Jathi vela meen","",108,22.4,0.0,1.9,"g","IFCT 2017",0.0],["Kadal bral","",88,18.7,0.0,1.3,"g","IFCT 2017",0.0],["Kadali","",127,22.1,0.0,4.2,"g","IFCT 2017",0.0],["Kalamaara","",125,20.9,0.0,4.5,"g","IFCT 2017",0.0],["Kalava","",89,19.4,0.0,1.2,"g","IFCT 2017",0.0],["Kanamayya","",88,20.2,0.0,0.7,"g","IFCT 2017",0.0],["Kannadi paarai","",101,22.1,0.0,1.3,"g","IFCT 2017",0.0],["Karimeen","",92,19.7,0.0,1.4,"g","IFCT 2017",0.0],["Karnagawala","",87,19.5,0.0,0.8,"g","IFCT 2017",0.0],["Kayrai","",109,20.1,0.0,3.0,"g","IFCT 2017",0.0],["Kiriyan","",133,22.5,0.0,4.7,"g","IFCT 2017",0.0],["Kite fish","",99,23.1,0.0,0.6,"g","IFCT 2017",0.0],["Korka","",126,23.7,0.0,3.4,"g","IFCT 2017",0.0],["Kulam paarai","",120,21.6,0.0,3.6,"g","IFCT 2017",0.0],["Maagaa","",87,20.1,0.0,0.7,"g","IFCT 2017",0.0],["Mackerel","",101,21.5,0.0,1.5,"g","IFCT 2017",0.0],["Manda clathi","",95,21.3,0.0,1.0,"g","IFCT 2017",0.0],["Matha","",93,21.2,0.0,0.8,"g","IFCT 2017",0.0],["Milk fish","",106,23.7,0.0,1.1,"g","IFCT 2017",0.0],["Moon fish","",126,20.7,0.0,4.7,"g","IFCT 2017",0.0],["Mullet","",94,20.2,0.0,1.3,"g","IFCT 2017",0.0],["Mural","",82,19.0,0.0,0.6,"g","IFCT 2017",0.0],["Myil meen","",98,22.9,0.0,0.6,"g","IFCT 2017",0.0],["Nalla bontha","",87,19.8,0.0,0.7,"g","IFCT 2017",0.0],["Narba","",103,21.9,0.0,1.6,"g","IFCT 2017",0.0],["Paarai","",104,21.6,0.0,1.8,"g","IFCT 2017",0.0],["Padayappa","",86,19.7,0.0,0.7,"g","IFCT 2017",0.0],["Pali kora","",94,19.2,0.0,1.8,"g","IFCT 2017",0.0],["Pambada","",128,21.9,0.0,4.4,"g","IFCT 2017",0.0],["Pandukopa","",86,19.7,0.0,0.7,"g","IFCT 2017",0.0],["Parava","",112,21.5,0.0,2.7,"g","IFCT 2017",0.0],["Parcus","",86,19.9,0.0,0.6,"g","IFCT 2017",0.0],["Parrot fish","",90,20.8,0.0,0.6,"g","IFCT 2017",0.0],["Perinkilichai","",92,20.9,0.0,0.9,"g","IFCT 2017",0.0],["Phopat","",101,22.1,0.0,1.3,"g","IFCT 2017",0.0],["Piranha","",131,20.5,0.0,5.4,"g","IFCT 2017",0.0],["Pomfret, black","",123,18.9,0.0,4.8,"g","IFCT 2017",0.0],["Pomfret, snub nose","",90,21.1,0.0,0.5,"g","IFCT 2017",0.0],["Pomfret, white","",123,19.0,0.0,5.1,"g","IFCT 2017",0.0],["Pranel","",97,19.7,0.0,1.9,"g","IFCT 2017",0.0],["Pulli paarai","",95,20.1,0.0,1.6,"g","IFCT 2017",0.0],["Queen fish","",96,21.0,0.0,1.2,"g","IFCT 2017",0.0],["Raai fish","",103,21.6,0.0,1.7,"g","IFCT 2017",0.0],["Raai vanthu","",98,19.4,0.0,2.2,"g","IFCT 2017",0.0],["Rani","",90,18.8,0.0,1.5,"g","IFCT 2017",0.0],["Ray fish, bow head, spotted","",83,19.0,0.0,0.7,"g","IFCT 2017",0.0],["Red snapper","",104,22.8,0.0,1.3,"g","IFCT 2017",0.0],["Red snapper, small","",108,21.5,0.0,2.3,"g","IFCT 2017",0.0],["Sadaya","",110,20.7,0.0,3.0,"g","IFCT 2017",0.0],["Salmon","",172,21.0,0.0,9.9,"g","IFCT 2017",0.0],["Sangada","",106,20.3,0.0,2.7,"g","IFCT 2017",0.0],["Sankata paarai","",104,21.9,0.0,1.7,"g","IFCT 2017",0.0],["Sardine","",152,17.9,0.0,9.0,"g","IFCT 2017",0.0],["Shark","",95,21.6,0.0,0.8,"g","IFCT 2017",0.0],["Shark, hammer head","",103,23.4,0.0,0.8,"g","IFCT 2017",0.0],["Shark, spotted","",92,20.9,0.0,0.8,"g","IFCT 2017",0.0],["Shelavu","",107,22.5,0.0,1.7,"g","IFCT 2017",0.0],["Silan","",151,22.7,0.0,6.7,"g","IFCT 2017",0.0],["Silk fish","",98,20.6,0.0,1.5,"g","IFCT 2017",0.0],["Silver carp","",133,21.7,0.0,5.2,"g","IFCT 2017",0.0],["Sole fish","",88,19.1,0.0,1.2,"g","IFCT 2017",0.0],["Stingray","",98,24.0,0.0,0.7,"g","IFCT 2017",0.0],["Tarlava","",99,21.7,0.0,1.2,"g","IFCT 2017",0.0],["Tholam","",103,20.8,0.0,2.1,"g","IFCT 2017",0.0],["Tilapia","",83,18.5,0.0,1.1,"g","IFCT 2017",0.0],["Tuna","",112,24.5,0.0,1.4,"g","IFCT 2017",0.0],["Tuna, striped","",96,21.3,0.0,1.1,"g","IFCT 2017",0.0],["Valava","",98,21.8,0.0,1.1,"g","IFCT 2017",0.0],["Vanjaram","",136,22.3,0.0,5.2,"g","IFCT 2017",0.0],["Vela meen","",128,22.2,0.0,4.3,"g","IFCT 2017",0.0],["Vora","",101,20.1,0.0,2.1,"g","IFCT 2017",0.0],["Whale shark","",96,21.8,0.0,0.8,"g","IFCT 2017",0.0],["Xiphinis","",88,19.8,0.0,0.9,"g","IFCT 2017",0.0],["Eggs, Cat fish","",143,24.7,0.0,5.3,"g","IFCT 2017",0.0],["Crab","",54,10.2,0.0,1.4,"g","IFCT 2017",0.0],["Crab, sea","",68,15.4,0.0,0.6,"g","IFCT 2017",0.0],["Lobster, brown","",70,16.0,0.0,0.6,"g","IFCT 2017",0.0],["Lobster, king size","",90,18.5,0.0,0.8,"g","IFCT 2017",0.0],["Mud crab","",45,10.0,0.0,0.6,"g","IFCT 2017",0.0],["Oyster","",60,9.5,0.0,2.4,"g","IFCT 2017",0.0],["Tiger prawns, brown","",65,14.8,0.0,0.6,"g","IFCT 2017",0.0],["Tiger Prawns, orange","",65,14.2,0.0,0.7,"g","IFCT 2017",0.0],["Clam, green shell","",58,12.1,0.0,1.0,"g","IFCT 2017",0.0],["Clam, white shell, ribbed","",60,11.8,0.0,1.3,"g","IFCT 2017",0.0],["Octopus","",69,14.7,0.0,1.1,"g","IFCT 2017",0.0],["Squid, black","",80,16.1,0.0,1.1,"g","IFCT 2017",0.0],["Squid, hard shell","",76,16.8,0.0,0.9,"g","IFCT 2017",0.0],["Squid, red","",79,16.2,0.0,1.4,"g","IFCT 2017",0.0],["Squid, white, small","",84,17.4,0.0,1.1,"g","IFCT 2017",0.0],["Cat fish","",124,15.9,0.0,6.2,"g","IFCT 2017",0.0],["Catla","Catla, Bhakur, Boassa, Katla, Chepti",94,17.9,0.0,2.1,"g","IFCT 2017",0.0],["Freshwater Eel","",108,20.4,0.0,2.6,"g","IFCT 2017",0.0],["Gold fish","",95,16.9,0.0,2.9,"g","IFCT 2017",0.0],["Pangas","",204,17.1,0.0,16.8,"g","IFCT 2017",0.0],["Rohu","Bhobhari, Rohu",102,19.7,0.0,2.4,"g","IFCT 2017",0.0],["Crab","",61,13.2,0.0,0.9,"g","IFCT 2017",0.0],["Prawns, big","",91,19.2,0.0,0.5,"g","IFCT 2017",0.0],["Prawns, small","",59,13.1,0.0,0.8,"g","IFCT 2017",0.0],["Tiger prawns","",68,14.2,0.0,0.7,"g","IFCT 2017",0.0],["Coconut oil","",900,0.0,0.0,100.0,"g","IFCT 2017",0.0],["Corn oil","",900,0.0,0.0,100.0,"g","IFCT 2017",0.0],["Cotton seed oil","",900,0.0,0.0,100.0,"g","IFCT 2017",0.0],["Gingelly oil","",900,0.0,0.0,100.0,"g","IFCT 2017",0.0],["Groundnut oil","",900,0.0,0.0,100.0,"g","IFCT 2017",0.0],["Mustard oil","",900,0.0,0.0,100.0,"g","IFCT 2017",0.0],["Palm oil","",900,0.0,0.0,100.0,"g","IFCT 2017",0.0],["Rice bran oil","",900,0.0,0.0,100.0,"g","IFCT 2017",0.0],["Safflower oil","",900,0.0,0.0,100.0,"g","IFCT 2017",0.0],["Safflower oil (blended)","",900,0.0,0.0,100.0,"g","IFCT 2017",0.0],["Soyabean oil","",900,0.0,0.0,100.0,"g","IFCT 2017",0.0],["Sunflower oil","",900,0.0,0.0,100.0,"g","IFCT 2017",0.0],["Ghee","",900,0.0,0.0,100.0,"g","IFCT 2017",0.0],["Vanaspati","",900,0.0,0.0,100.0,"g","IFCT 2017",0.0],["Rice, white, cooked","chawal, bhaat",130,2.7,28.2,0.3,"g","USDA",0.4],["Rice, brown, cooked","",123,2.7,25.6,1.0,"g","USDA",1.6],["Dal, plain cooked (lentils, boiled, no oil)","dal",116,9.0,20.1,0.4,"g","USDA",7.9],["Chickpeas (chana), boiled","chole, kabuli chana",164,8.9,27.4,2.6,"g","USDA",7.6],["Kidney beans (rajma), boiled","rajma",127,8.7,22.8,0.5,"g","USDA",6.4],["Potato, boiled, without skin","aloo",86,1.7,20.0,0.1,"g","USDA",1.8],["Chicken breast, roasted, skinless","",165,31.0,0.0,3.6,"g","USDA",0],["Egg, whole, hard-boiled","anda",155,12.6,1.1,10.6,"g","USDA",0],["Oats, rolled, dry","",389,16.9,66.3,6.9,"g","USDA",10.6],["Bread, white","",266,7.6,50.6,3.3,"g","USDA",2.7],["Bread, whole-wheat","brown bread",252,12.4,42.7,3.5,"g","USDA",6.0],["Pasta, cooked","",158,5.8,30.9,0.9,"g","USDA",1.8],["Peanut butter, smooth","",588,25.1,19.6,50.4,"g","USDA",6.0],["Yogurt / curd, plain, whole milk","dahi",61,3.5,4.7,3.3,"g","USDA",0],["Greek yogurt, plain, non-fat","",59,10.2,3.6,0.4,"g","USDA",0],["Apple, with skin","seb",52,0.3,13.8,0.2,"g","USDA",2.4],["Banana","kela",89,1.1,22.8,0.3,"g","USDA",2.6],["Butter, salted","makhan",717,0.9,0.1,81.1,"g","USDA",0],["Cooking oil (any vegetable oil)","tel",884,0.0,0.0,100.0,"g","USDA",0],["Milk, whole (3.25% fat)","doodh",61,3.2,4.8,3.3,"ml","USDA",0],["Roti / chapati, plain, no ghee (estimate)","phulka",234,7.7,46.9,1.1,"g","Estimate from IFCT atta",8.3]];
+  var FOOD_INDEX = FOODS.map(function (r) { return (r[0] + " " + r[1]).toLowerCase(); });
+  var unit = "g";
+  var base = null;      // values per 100 g/ml behind the boxes: { kcal, p, c, f }
+  var kcalAuto = true;  // calories follow protein, carbs and fat until you type your own
+  var picked = null;    // { name, src } of the food chosen from the list
+
+  function show1(n) { return n ? String(r1(n)) : ""; }
+  function qtyVal() { return num(F.qty.value); }
+  function macroKcal() { return kcalFromMacros(num(F.p.value), num(F.c.value), num(F.f.value)); }
+
+  function fillFromBase() {
+    if (!base) return;
+    var m = qtyVal() / 100;
+    F.kcal.value = base.kcal ? String(Math.round(base.kcal * m)) : "";
+    F.p.value = show1(base.p * m); F.c.value = show1(base.c * m); F.f.value = show1(base.f * m); F.fib.value = show1((base.fib || 0) * m);
+  }
+  function baseFromFields() {
+    var q = qtyVal();
+    if (!q) { base = null; return; }
+    var m = 100 / q;
+    base = { kcal: num(F.kcal.value) * m, p: num(F.p.value) * m, c: num(F.c.value) * m, f: num(F.f.value) * m, fib: num(F.fib.value) * m };
+  }
+  function syncUnitUI() {
+    $("#unitSeg").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.unit === unit)); });
+    var sl = $("#srcLine");
+    if (picked && base) {
+      sl.hidden = false; sl.textContent = "";
+      sl.appendChild(document.createTextNode("Per 100 " + unit + ": " + Math.round(base.kcal) + " kcal · P " + fmtG(base.p) + " · C " + fmtG(base.c) + " · F " + fmtG(base.f) + " · Fibre " + fmtG(base.fib || 0) + " g · "));
+      sl.appendChild(el("b", null, picked.src));
+    } else sl.hidden = true;
+  }
+  $("#unitSeg").querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () { unit = b.dataset.unit; syncUnitUI(); updateFoodPreview(); });
+  });
+
+  function readFood() {
+    var p = num(F.p.value), c = num(F.c.value), f = num(F.f.value);
+    var k = F.kcal.value.trim() === "" ? kcalFromMacros(p, c, f) : num(F.kcal.value);
+    return { name: F.name.value.trim(), qty: qtyVal(), unit: unit, kcal: r1(k), p: r1(p), c: r1(c), f: r1(f), fib: r1(num(F.fib.value)) };
+  }
+  function updateFoodPreview() {
+    var v = readFood(), pv = $("#foodPreview"); pv.textContent = "";
+    var left = Math.round((state.settings.goals.kcal || 0) - sum(state.day.entries.filter(function (e) { return e.id !== editingId; })).kcal - v.kcal);
+    pv.appendChild(document.createTextNode("Adds "));
+    pv.appendChild(el("b", null, Math.round(v.kcal) + " kcal"));
+    pv.appendChild(document.createTextNode(left >= 0 ? ", leaving " + left.toLocaleString() + " kcal for the day." : ", which puts the day " + (-left).toLocaleString() + " kcal over."));
+  }
+  function clearErr() { $("#foodErr").textContent = ""; }
+
+  // typing in the nutrition boxes
+  F.fib.addEventListener("input", function () { clearErr(); baseFromFields(); syncUnitUI(); });
+  ["p", "c", "f"].forEach(function (k) {
+    F[k].addEventListener("input", function () {
+      clearErr();
+      if (kcalAuto) { var mk = macroKcal(); F.kcal.value = mk ? String(Math.round(mk)) : ""; }
+      baseFromFields(); syncUnitUI(); updateFoodPreview();
+    });
+  });
+  F.kcal.addEventListener("input", function () {
+    clearErr();
+    kcalAuto = F.kcal.value.trim() === "";
+    if (kcalAuto) { var mk = macroKcal(); if (mk) F.kcal.value = String(Math.round(mk)); }
+    baseFromFields(); syncUnitUI(); updateFoodPreview();
+  });
+  F.qty.addEventListener("input", function () {
+    clearErr();
+    if (base) fillFromBase(); else baseFromFields();
+    updateFoodPreview();
+  });
+
+  // ---------- food search ----------
+  var list = $("#foodList");
+  function recentFoods() { return (state.settings.recents || []).filter(function (r) { return r && r.per; }); }
+  function search(text) {
+    var tokens = text.toLowerCase().split(/\s+/).filter(Boolean);
+    var mine = recentFoods().filter(function (r) { var n = r.name.toLowerCase(); return tokens.every(function (t) { return n.indexOf(t) !== -1; }); });
+    var db = [];
+    if (tokens.length) {
+      for (var i = 0; i < FOODS.length; i++) {
+        var s = FOOD_INDEX[i];
+        if (tokens.every(function (t) { return s.indexOf(t) !== -1; })) {
+          var score = (s.indexOf(tokens[0]) === 0 ? 0 : 1) + (FOODS[i][7] !== "IFCT 2017" ? -1.5 : 0) + FOODS[i][0].length / 200;
+          db.push([score, FOODS[i]]);
+        }
+      }
+      db.sort(function (a, b) { return a[0] - b[0]; });
+    }
+    return { mine: mine.slice(0, tokens.length ? 4 : 6), db: db.slice(0, 10).map(function (x) { return x[1]; }) };
+  }
+  function resultButton(name, sub, onPick) {
+    var b = el("button"); b.type = "button"; b.setAttribute("role", "option");
+    b.appendChild(el("span", "rn", name)); b.appendChild(el("span", "rm num", sub));
+    b.addEventListener("pointerdown", function (e) { e.preventDefault(); }); // keep the keyboard open until the tap lands
+    b.addEventListener("click", onPick);
+    return b;
+  }
+  function per100Text(k, p, c, f, u) { return Math.round(k) + " kcal per 100 " + u + " · P " + fmtG(p) + " · C " + fmtG(c) + " · F " + fmtG(f); }
+  function renderResults() {
+    var text = F.name.value.trim();
+    if (editingId && !text) { closeResults(); return; }
+    var r = search(text);
+    list.textContent = "";
+    if (r.mine.length) {
+      list.appendChild(el("div", "rh", "Your foods"));
+      r.mine.forEach(function (m) {
+        list.appendChild(resultButton(m.name, per100Text(m.per.kcal, m.per.p, m.per.c, m.per.f, m.unit || "g") + " · last " + r1(m.qty) + " " + (m.unit || "g"), function () {
+          pick(m.name, { kcal: m.per.kcal, p: m.per.p, c: m.per.c, f: m.per.f, fib: m.per.fib || 0 }, m.unit || "g", "Your food", m.qty);
+        }));
+      });
+    }
+    if (r.db.length) {
+      list.appendChild(el("div", "rh", "Food list"));
+      r.db.forEach(function (d) {
+        list.appendChild(resultButton(d[0], per100Text(d[2], d[3], d[4], d[5], d[6]) + " · " + d[7], function () {
+          pick(d[0], { kcal: d[2], p: d[3], c: d[4], f: d[5], fib: d[8] || 0 }, d[6], d[7], null);
+        }));
+      });
+    }
+    if (text && !r.mine.length && !r.db.length) list.appendChild(el("div", "rh", "No match. Enter the values below to add it as your own food."));
+    var any = list.childNodes.length > 0;
+    list.hidden = !any; F.name.setAttribute("aria-expanded", String(any));
+  }
+  function closeResults() { list.hidden = true; F.name.setAttribute("aria-expanded", "false"); }
+  function pick(name, per, u, src, qty) {
+    F.name.value = name; unit = u; base = per; kcalAuto = false; picked = { name: name, src: src };
+    if (qty) F.qty.value = r1(qty);
+    if (!qtyVal()) F.qty.value = 100;
+    fillFromBase(); syncUnitUI(); updateFoodPreview(); closeResults(); clearErr();
+    F.name.blur();
+  }
+  F.name.addEventListener("input", function () {
+    clearErr();
+    if (picked && F.name.value.trim() !== picked.name) { picked = null; syncUnitUI(); }
+    renderResults();
+  });
+  F.name.addEventListener("focus", renderResults);
+  F.name.addEventListener("blur", function () { setTimeout(closeResults, 150); });
+  F.name.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); closeResults(); } });
+
+  function openFood(meal, id) {
+    editingId = id;
+    var e = id ? state.day.entries.find(function (x) { return x.id === id; }) : null;
+    sheetMeal = e ? e.meal : (meal || mealForNow()); syncSeg();
+    $("#foodTitle").textContent = e ? "Edit entry" : "Add food";
+    $("#foodSave").textContent = e ? "Save changes" : "Add to log";
+    $("#foodDelete").hidden = !e;
+    clearErr(); closeResults(); picked = null;
+    if (e) {
+      var t = entryTotals(e);
+      F.name.value = e.name; unit = e.unit || "g";
+      F.qty.value = e.qty != null ? r1(e.qty) : 100;
+      F.kcal.value = Math.round(t.kcal); F.p.value = show1(t.p); F.c.value = show1(t.c); F.f.value = show1(t.f); F.fib.value = show1(t.fib);
+      kcalAuto = false; baseFromFields();
+    } else {
+      F.name.value = ""; unit = "g"; F.qty.value = 100; base = null; kcalAuto = true;
+      F.kcal.value = ""; F.p.value = ""; F.c.value = ""; F.f.value = ""; F.fib.value = "";
+    }
+    syncUnitUI(); updateFoodPreview();
+    showSheet("#foodSheet");
+  }
+  $("#addFood").addEventListener("click", function () { openFood(null, null); });
+
+  function remember(item) {
+    var list = (state.settings.recents || []).filter(function (r) { return r.name.toLowerCase() !== item.name.toLowerCase(); });
+    var m = 100 / item.qty;
+    list.unshift({ name: item.name, unit: item.unit, qty: item.qty, per: { kcal: r1(item.kcal * m), p: r1(item.p * m), c: r1(item.c * m), f: r1(item.f * m), fib: r1((item.fib || 0) * m) } });
+    state.settings.recents = list.slice(0, 40);
+    persist("settings", state.settings);
+  }
+
+  $("#foodForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    closeResults();
+    var v = readFood();
+    if (!v.name) { $("#foodErr").textContent = "Choose a food from the list or type its name."; F.name.focus(); return; }
+    if (!v.qty) { $("#foodErr").textContent = "Enter how much you had, in " + unit + "."; F.qty.focus(); return; }
+    if (!v.kcal && !v.p && !v.c && !v.f) { $("#foodErr").textContent = "Enter the calories, or the protein, carbs and fat."; F.kcal.focus(); return; }
+    var item = { name: v.name, meal: sheetMeal, qty: r1(v.qty), unit: v.unit, kcal: v.kcal, p: v.p, c: v.c, f: v.f, fib: v.fib };
+    if (editingId) {
+      state.day.entries = state.day.entries.map(function (x) { return x.id === editingId ? Object.assign({ id: x.id, at: x.at }, item) : x; });
+    } else {
+      item.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      item.at = Date.now();
+      state.day.entries = state.day.entries.concat([item]);
+    }
+    saveDay();
+    remember(item);
+    closeSheet(); render();
+  });
+  $("#foodDelete").addEventListener("click", function () {
+    if (!editingId) return;
+    state.day.entries = state.day.entries.filter(function (x) { return x.id !== editingId; });
+    saveDay();
+    closeSheet(); render();
+  });
+
+  // goals
+  var G = { kcal: $("#gKcal"), p: $("#gP"), c: $("#gC"), f: $("#gF") };
+  var gAuto = $("#gAuto");
+  function updateGoalPreview() {
+    if (gAuto.checked) G.c.value = restCarbs(num(G.kcal.value), num(G.p.value), num(G.f.value));
+    G.c.disabled = gAuto.checked;
+    $("#matchKcal").hidden = gAuto.checked;
+    var p = num(G.p.value), c = num(G.c.value), f = num(G.f.value), k = num(G.kcal.value);
+    var mk = Math.round(kcalFromMacros(p, c, f));
+    var pv = $("#goalPreview"); pv.textContent = "";
+    pv.appendChild(document.createTextNode("Your macro goals add up to "));
+    pv.appendChild(el("b", null, mk.toLocaleString() + " kcal"));
+    pv.appendChild(document.createTextNode(k && mk ? (Math.abs(mk - k) <= 25 ? ", in line with your calorie goal." : " (" + (mk > k ? (mk - k) + " above" : (k - mk) + " below") + " your calorie goal).") : "."));
+    pv.appendChild(document.createElement("br"));
+    pv.appendChild(document.createTextNode("Protein and carbs have 4 kcal per gram, fat has 9."));
+  }
+  Object.keys(G).forEach(function (k) { G[k].addEventListener("input", function () { $("#goalErr").textContent = ""; updateGoalPreview(); }); });
+  $("#matchKcal").addEventListener("click", function () {
+    var mk = Math.round(kcalFromMacros(num(G.p.value), num(G.c.value), num(G.f.value)));
+    if (mk > 0) { G.kcal.value = mk; updateGoalPreview(); }
+  });
+  $("#openGoals").addEventListener("click", function () {
+    var g = state.settings.goals;
+    G.kcal.value = g.kcal; G.p.value = g.p; G.c.value = g.c; G.f.value = g.f; gAuto.checked = !!g.carbsAuto; $("#gFib").value = g.fib != null ? g.fib : 30;
+    $("#goalErr").textContent = ""; updateGoalPreview(); showSheet("#goalSheet");
+  });
+  $("#goalForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var k = num(G.kcal.value);
+    if (!k) { $("#goalErr").textContent = "Set a calorie goal above 0."; G.kcal.focus(); return; }
+    var gp = Math.round(num(G.p.value)), gf = Math.round(num(G.f.value));
+    if (gAuto.checked && gp * 4 + gf * 9 > k) { $("#goalErr").textContent = "Protein and fat already add up to more than your calorie goal, so there's nothing left for carbs."; return; }
+    state.settings.goals = { kcal: Math.round(k), p: gp, f: gf, c: gAuto.checked ? restCarbs(k, gp, gf) : Math.round(num(G.c.value)), carbsAuto: gAuto.checked, fib: Math.round(num($("#gFib").value)) };
+    state.settings.v = SETTINGS_VERSION;
+    persist("settings", state.settings);
+    closeSheet(); render();
+  });
+  gAuto.addEventListener("change", function () { $("#goalErr").textContent = ""; updateGoalPreview(); });
+
+
+  // ---------- history, streaks, achievements ----------
+  var allDays = {};          // "YYYY-MM-DD" -> { entries: [...] }
+  var historyReady = false;
+  function saveDay() { allDays[state.date] = state.day; persist(dayKey(state.date), state.day); }
+  function localDays() {
+    var o = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(LS + "day-") === 0) { var v = lsGet(k.slice(LS.length)); if (v && Array.isArray(v.entries)) o[k.slice(LS.length + 4)] = v; }
+      }
+    } catch (e) {}
+    return o;
+  }
+  async function loadHistory() {
+    var out = null;
+    if (store.mode === "cloud") {
+      try {
+        var snap = await withTimeout(store.db.collection("data/users/" + store.uid).limit(1000).get(), 15000);
+        out = {};
+        snap.docs.forEach(function (d) {
+          if (d.id.indexOf("day-") !== 0) return;
+          var v = d.data(); if (v && Array.isArray(v.entries)) out[d.id.slice(4)] = clone(v);
+        });
+      } catch (e) { out = null; }
+    }
+    if (!out) out = localDays();
+    out[state.date] = state.day;
+    allDays = out; historyReady = true;
+    renderAchievements();
+    if (openSheet === $("#reportSheet")) renderReport();
+  }
+
+  function goalsNow() { return state.settings.goals; }
+  function dayStats(k) {
+    var d = k === state.date ? state.day : allDays[k];
+    if (!d || !d.entries || !d.entries.length) return null;
+    var t = sum(d.entries), g = goalsNow();
+    t.pHit = t.p >= g.p - 0.05; t.kOk = t.kcal <= g.kcal; t.goal = t.pHit && t.kOk;
+    return t;
+  }
+  function weekStart(k) { var d = parseKey(k); return shiftKey(k, -((d.getDay() + 6) % 7)); }
+  function weekMet(ws) {
+    var tot = 0;
+    for (var i = 0; i < 7; i++) { var s = dayStats(shiftKey(ws, i)); if (s) tot += s.p; }
+    return tot >= 7 * goalsNow().p - 0.05;
+  }
+  function dailyStreak() {
+    var k = todayKey(), n = 0, s = dayStats(k);
+    if (!(s && s.pHit)) k = shiftKey(k, -1); // today still counts as in progress
+    while ((s = dayStats(k)) && s.pHit) { n++; k = shiftKey(k, -1); }
+    return n;
+  }
+  function bestDaily() {
+    var best = 0, cur = 0, prev = null;
+    Object.keys(allDays).sort().forEach(function (k) {
+      var s = dayStats(k);
+      if (s && s.pHit) { cur = prev && shiftKey(prev, 1) === k ? cur + 1 : 1; prev = k; if (cur > best) best = cur; }
+      else { cur = 0; prev = null; }
+    });
+    return best;
+  }
+  function weeklyStreak() {
+    var ws = weekStart(todayKey()), n = 0;
+    if (!weekMet(ws)) ws = shiftKey(ws, -7); // this week is still in progress
+    while (n < 520 && weekMet(ws)) { n++; ws = shiftKey(ws, -7); }
+    return n;
+  }
+  function bestWeekly() {
+    var keys = Object.keys(allDays).sort(); if (!keys.length) return 0;
+    var ws = weekStart(keys[0]), end = weekStart(todayKey()), best = 0, cur = 0;
+    while (ws <= end) { if (weekMet(ws)) { cur++; if (cur > best) best = cur; } else cur = 0; ws = shiftKey(ws, 7); }
+    return best;
+  }
+  function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+
+  var TROPHY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
+  var FLAME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-2.7 7-6.6 0-3.4-2.3-5.6-4-7.4-.4 2-1.5 3.2-2.7 3.6C13 8 11.5 5 9 2.5 9 6 5 9 5 15.4 5 19.3 8 22 12 22z"/></svg>';
+
+  // ---------- measurements (weight + waist, time-stamped) ----------
+  var METRICS = { weight: { name: "Weight", unit: "kg", min: 20, max: 400, recent: 7 }, waist: { name: "Waist", unit: "in", min: 15, max: 100, recent: 30 } };
+  function mval(m, metric) { if (metric === "weight") return m.weight > 0 ? m.weight : null; return m.waistIn > 0 ? m.waistIn : m.waist > 0 ? m.waist / 2.54 : null; }
+  function dayDoc(k) { return k === state.date ? state.day : allDays[k]; }
+  function dayMeas(k) {
+    var d = dayDoc(k); if (!d) return [];
+    var list = Array.isArray(d.measurements) ? d.measurements.slice() : [];
+    if (d.weight > 0 && !list.some(function (m) { return m.id === "legacy"; })) list.push({ id: "legacy", t: "08:00", weight: d.weight });
+    return list.sort(function (a, b) { return a.t < b.t ? -1 : a.t > b.t ? 1 : 0; });
+  }
+  // the day's value is its latest reading of that kind
+  function dayVal(k, metric) { var l = dayMeas(k), v = null; l.forEach(function (m) { var x = mval(m, metric); if (x) v = x; }); return v; }
+  function dayWeight(k) { return dayVal(k, "weight"); }
+  function metricKeys(metric) {
+    var ks = Object.keys(allDays).filter(function (k) { return dayVal(k, metric); });
+    if (dayVal(state.date, metric) && ks.indexOf(state.date) === -1) ks.push(state.date);
+    return ks.sort();
+  }
+  function weighKeys() { return metricKeys("weight"); }
+  // smoothed trend: each reading moves the trend 20% of the way towards it; days without one carry it forward
+  function trendMap(metric) {
+    metric = metric || "weight";
+    var ks = metricKeys(metric), m = {}; if (!ks.length) return m;
+    var t = null, end = todayKey();
+    for (var k = ks[0]; k <= end; k = shiftKey(k, 1)) {
+      var w = dayVal(k, metric);
+      if (w) t = t == null ? w : t + (metric === "waist" ? 0.5 : 0.2) * (w - t); // waist is measured less often, so it reacts faster
+      m[k] = t;
+    }
+    return m;
+  }
+  function fmtKg(n) { return (Math.round(n * 10) / 10).toFixed(1); }
+  function fmtDelta(n, u) { var r = Math.round(n * 10) / 10; return (r > 0 ? "+" : r < 0 ? "−" : "±") + Math.abs(r).toFixed(1) + " " + (u || "kg"); }
+  function fmtTime(t) { var h = +t.slice(0, 2), mi = t.slice(3, 5); return (h % 12 || 12) + ":" + mi + " " + (h < 12 ? "am" : "pm"); }
+  function nowTime() { var d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+
+  function renderMeasureCard() {
+    var body = $("#mBody"); if (!body) return;
+    body.textContent = "";
+    $("#measureCard").disabled = !state.ready;
+    ["weight", "waist"].forEach(function (metric) {
+      var M = METRICS[metric], ks = metricKeys(metric), tm = trendMap(metric), last = null;
+      for (var i = ks.length - 1; i >= 0; i--) if (ks[i] <= state.date) { last = ks[i]; break; }
+      var col = el("div", "mcol");
+      col.appendChild(el("span", "mlbl", M.name));
+      if (!last) { col.appendChild(el("strong", "num mnone", "–")); col.appendChild(el("span", "wsub", "Not logged yet")); body.appendChild(col); return; }
+      var big = el("strong", "num", fmtKg(dayVal(last, metric))); big.appendChild(el("small", null, M.unit)); col.appendChild(big);
+      col.appendChild(el("span", "wsub", last === state.date ? (state.date === todayKey() ? "Today" : "This day") : fmtShort(last)));
+      var t = tm[state.date] != null ? tm[state.date] : tm[last], tp = tm[shiftKey(state.date, -M.recent)];
+      if (tp != null) col.appendChild(el("span", "wsub num", fmtDelta(t - tp, M.unit) + " in " + M.recent + " days"));
+      body.appendChild(col);
+    });
+  }
+
+  // sheet
+  var editingMeas = null; // { k, id }
+  function allMeasurements() {
+    var out = [];
+    Object.keys(allDays).concat([state.date]).filter(function (k, i, a) { return a.indexOf(k) === i; }).forEach(function (k) {
+      dayMeas(k).forEach(function (m) { out.push({ k: k, m: m }); });
+    });
+    return out.sort(function (a, b) { var x = a.k + a.m.t, y = b.k + b.m.t; return x < y ? 1 : x > y ? -1 : 0; });
+  }
+  function renderMeasureList() {
+    var box = $("#mList"); box.textContent = "";
+    var list = allMeasurements().slice(0, 30);
+    if (!list.length) { box.appendChild(el("p", "rnote", "Your measurements will appear here.")); return; }
+    list.forEach(function (r) {
+      var b = el("button", "mrow" + (editingMeas && editingMeas.k === r.k && editingMeas.id === r.m.id ? " on" : "")); b.type = "button";
+      var when = el("span", "mwhen"); when.appendChild(el("b", null, parseKey(r.k).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }))); when.appendChild(document.createTextNode(" " + fmtTime(r.m.t)));
+      b.appendChild(when);
+      var vals = el("span", "mvals num");
+      vals.textContent = [r.m.weight ? fmtKg(r.m.weight) + " kg" : "", mval(r.m, "waist") ? fmtKg(mval(r.m, "waist")) + " in" : ""].filter(Boolean).join(" · ");
+      b.appendChild(vals);
+      b.addEventListener("click", function () { loadMeasureForm(r.k, r.m); });
+      box.appendChild(b);
+    });
+  }
+  function loadMeasureForm(k, m) {
+    editingMeas = m ? { k: k, id: m.id } : null;
+    $("#mDate").value = k; $("#mDate").max = todayKey();
+    $("#mTime").value = m ? m.t : nowTime();
+    $("#mKg").value = m && m.weight ? fmtKg(m.weight) : "";
+    $("#mCm").value = m && mval(m, "waist") ? fmtKg(mval(m, "waist")) : "";
+    var lw = null, lc = null, all = allMeasurements();
+    for (var i = 0; i < all.length && (!lw || !lc); i++) { if (!lw && all[i].m.weight) lw = all[i].m.weight; if (!lc && mval(all[i].m, "waist")) lc = mval(all[i].m, "waist"); }
+    $("#mKg").placeholder = lw ? fmtKg(lw) : "e.g. 72.5"; $("#mCm").placeholder = lc ? fmtKg(lc) : "e.g. 34";
+    $("#mSave").textContent = m ? "Save changes" : "Add measurement";
+    $("#mDelete").hidden = !m; $("#mNew").hidden = !m; $("#mErr").textContent = "";
+    renderMeasureList();
+  }
+  function openMeasure() {
+    if (!state.ready) return;
+    loadMeasureForm(state.date <= todayKey() ? (state.date === todayKey() ? todayKey() : state.date) : todayKey(), null);
+    showSheet("#measureSheet");
+    if (!historyReady) loadHistory().then(renderMeasureList);
+  }
+  function putDay(k, doc) {
+    allDays[k] = doc;
+    if (k === state.date) state.day = doc;
+    persist(dayKey(k), doc);
+  }
+  function docFor(k) { return dayDoc(k) || { entries: [] }; }
+  function removeMeas(k, id) {
+    var d = docFor(k);
+    if (id === "legacy") delete d.weight;
+    d.measurements = (d.measurements || []).filter(function (m) { return m.id !== id; });
+    putDay(k, d);
+  }
+  $("#measureCard").addEventListener("click", openMeasure);
+  $("#mNew").addEventListener("click", function () { loadMeasureForm(todayKey(), null); });
+  $("#measureForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var err = $("#mErr"), k = $("#mDate").value, t = $("#mTime").value || "08:00";
+    var kg = $("#mKg").value.trim() === "" ? null : parseFloat($("#mKg").value);
+    var cm = $("#mCm").value.trim() === "" ? null : parseFloat($("#mCm").value);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k > todayKey()) { err.textContent = "Choose a date up to today."; return; }
+    if (kg == null && cm == null) { err.textContent = "Enter your weight, your waist, or both."; $("#mKg").focus(); return; }
+    if (kg != null && !(kg >= 20 && kg <= 400)) { err.textContent = "Enter weight in kg, for example 72.5."; $("#mKg").focus(); return; }
+    if (cm != null && !(cm >= 15 && cm <= 100)) { err.textContent = "Enter waist in inches, for example 34."; $("#mCm").focus(); return; }
+    if (!historyReady && k !== state.date) { err.textContent = "Still loading your history. Try again in a moment."; return; }
+    if (editingMeas) removeMeas(editingMeas.k, editingMeas.id);
+    var d = docFor(k), m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: t.slice(0, 5) };
+    if (kg != null) m.weight = Math.round(kg * 10) / 10;
+    if (cm != null) m.waistIn = Math.round(cm * 10) / 10;
+    d.measurements = (d.measurements || []).concat([m]);
+    putDay(k, d);
+    render(); loadMeasureForm(todayKey(), null);
+    var ok = el("span", null, "Saved."); err.textContent = ""; err.appendChild(ok); err.style.color = "var(--accent)";
+    setTimeout(function () { err.textContent = ""; err.style.color = ""; }, 1800);
+  });
+  $("#mDelete").addEventListener("click", function () {
+    if (!editingMeas) return;
+    removeMeas(editingMeas.k, editingMeas.id); render(); loadMeasureForm(todayKey(), null);
+  });
+
+  // chart for one measurement type
+  function metricChartSVG(items, u) {
+    var vals = []; items.forEach(function (it) { if (it.w) vals.push(it.w); if (it.t != null) vals.push(it.t); });
+    if (!vals.length) return "";
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    var padv = Math.max(0.6, (hi - lo) * 0.25); lo = Math.floor((lo - padv) * 2) / 2; hi = Math.ceil((hi + padv) * 2) / 2;
+    var W = 340, H = 150, L = 2, R = 36, T = 10, B = 22, cw = W - L - R, ch = H - T - B;
+    var y = function (v) { return T + ch - (v - lo) / (hi - lo) * ch; };
+    var slot = cw / items.length, x = function (i) { return L + slot * i + slot / 2; };
+    var out = ['<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Readings and trend">'];
+    [hi, (hi + lo) / 2, lo].forEach(function (v) {
+      out.push('<line x1="' + L + '" x2="' + (L + cw) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" style="stroke:var(--line)" stroke-width="1"/>');
+      out.push('<text x="' + (W - 2) + '" y="' + (y(v) + 3.5).toFixed(1) + '" text-anchor="end">' + fmtKg(v) + "</text>");
+    });
+    var pts = []; items.forEach(function (it, i) { if (it.t != null) pts.push(x(i).toFixed(1) + "," + y(it.t).toFixed(1)); });
+    if (pts.length > 1) out.push('<polyline points="' + pts.join(" ") + '" fill="none" style="stroke:var(--fat)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>');
+    items.forEach(function (it, i) {
+      if (it.w) out.push('<circle cx="' + x(i).toFixed(1) + '" cy="' + y(it.w).toFixed(1) + '" r="' + (items.length > 20 ? 2.6 : 3.6) + '" style="fill:var(--surface);stroke:var(--ink)" stroke-width="1.6"><title>' + escapeHTML(it.tip) + "</title></circle>");
+      if (it.label) out.push('<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle"' + (it.today ? ' style="fill:var(--ink);font-weight:700"' : "") + ">" + it.label + "</text>");
+    });
+    out.push("</svg>");
+    return out.join("");
+  }
+
+  var rMetric = "weight";
+  function measureSection(a, b) {
+    var M = METRICS[rMetric], u = M.unit, t = todayKey(), tm = trendMap(rMetric), items = [], ws = [], count = 0;
+    if (rTab === "year") {
+      for (var mo = 0; mo < 12; mo++) {
+        var ms = a.slice(0, 4) + "-" + pad(mo + 1) + "-01", me = monthEnd(ms), sumW = 0, n = 0;
+        for (var k = ms; k <= me && k <= t; k = shiftKey(k, 1)) { var w = dayVal(k, rMetric); if (w) { sumW += w; n++; ws.push(w); } count += dayMeas(k).filter(function (m) { return mval(m, rMetric); }).length; }
+        var endK = me < t ? me : t;
+        items.push({ label: MONTHS[mo].charAt(0), w: n ? sumW / n : null, t: ms <= t && tm[endK] != null ? tm[endK] : null, today: t >= ms && t <= me,
+          tip: MONTHS[mo] + ": " + (n ? fmtKg(sumW / n) + " " + u + " average" : "no readings") });
+      }
+    } else {
+      for (var k2 = a; k2 <= b; k2 = shiftKey(k2, 1)) {
+        var d = parseKey(k2), w2 = k2 > t ? null : dayVal(k2, rMetric);
+        if (w2) ws.push(w2);
+        if (k2 <= t) count += dayMeas(k2).filter(function (m) { return mval(m, rMetric); }).length;
+        items.push({ label: rTab === "week" ? d.toLocaleDateString(undefined, { weekday: "narrow" }) : ([1, 8, 15, 22, 29].indexOf(d.getDate()) !== -1 ? String(d.getDate()) : ""),
+          w: w2, t: k2 <= t && tm[k2] != null ? tm[k2] : null, today: k2 === t, tip: fmtShort(k2) + ": " + (w2 ? fmtKg(w2) + " " + u : "no reading") });
+      }
+    }
+    var card = el("div", "rcard");
+    var top = el("div", "mtop"); top.appendChild(el("span", "lbl2", "Measurements"));
+    var tg = el("div", "seg seg2 mtoggle"); tg.setAttribute("role", "group"); tg.setAttribute("aria-label", "Measurement");
+    ["weight", "waist"].forEach(function (key) {
+      var bt = el("button", null, METRICS[key].name); bt.type = "button"; bt.setAttribute("aria-pressed", String(key === rMetric));
+      bt.addEventListener("click", function () { if (rMetric !== key) { rMetric = key; renderReport(); } });
+      tg.appendChild(bt);
+    });
+    top.appendChild(tg); card.appendChild(top);
+    var head = el("div", "rhero");
+    var left = el("div");
+    var avg = ws.length ? ws.reduce(function (s, v) { return s + v; }, 0) / ws.length : null;
+    var big = el("strong", "num", avg ? fmtKg(avg) : "–"); big.appendChild(el("small", null, u + " avg")); left.appendChild(big);
+    head.appendChild(left);
+    var endK2 = b < t ? b : t, startK = shiftKey(a, -1);
+    var tEnd = tm[endK2], tStart = tm[startK] != null ? tm[startK] : (function () { for (var k = a; k <= endK2; k = shiftKey(k, 1)) if (tm[k] != null) return tm[k]; return null; })();
+    var side = el("div", "side");
+    side.appendChild(el("b", "num wdelta", tEnd != null && tStart != null ? fmtDelta(tEnd - tStart, u) : "–")); side.appendChild(el("br"));
+    side.appendChild(document.createTextNode("trend change"));
+    head.appendChild(side);
+    card.appendChild(head);
+    if (!ws.length) { card.appendChild(el("p", "rnote", "No " + M.name.toLowerCase() + " readings in this " + (rTab === "week" ? "week" : rTab === "month" ? "month" : "year") + ". Tap Measurements on the main screen to add one.")); return card; }
+    var holder = el("div"); holder.innerHTML = metricChartSVG(items, u); if (holder.firstChild) card.appendChild(holder.firstChild);
+    var lg = el("div", "legend");
+    var a1 = el("span"); var i1 = el("i"); i1.style.background = "var(--surface)"; i1.style.boxShadow = "inset 0 0 0 1.6px var(--ink)"; i1.style.borderRadius = "50%"; a1.appendChild(i1); a1.appendChild(document.createTextNode(rTab === "year" ? "Monthly average" : "Reading (latest of the day)")); lg.appendChild(a1);
+    var a2 = el("span"); var i2 = el("i"); i2.style.background = "var(--fat)"; i2.style.height = "3px"; i2.style.verticalAlign = "3px"; a2.appendChild(i2); a2.appendChild(document.createTextNode("Trend")); lg.appendChild(a2);
+    card.appendChild(lg);
+    var grid = el("div", "rgrid"); grid.style.marginTop = "12px";
+    [["Lowest", fmtKg(Math.min.apply(null, ws)) + " " + u], ["Highest", fmtKg(Math.max.apply(null, ws)) + " " + u], ["Readings", String(count)]].forEach(function (x) {
+      var tile = el("div", "rtile wt"); tile.appendChild(el("span", "k", x[0])); tile.appendChild(el("span", "v num", x[1])); grid.appendChild(tile);
+    });
+    card.appendChild(grid);
+    return card;
+  }
+
+  function renderAchievements() {
+    renderMeasureCard();
+    // day highlight
+    var s = dayStats(state.date), badge = $("#dayBadge"), card = document.querySelector(".summary"), g = goalsNow();
+    var on = !!(s && s.goal);
+    card.classList.toggle("achieved", on);
+    badge.hidden = !on;
+    if (on) {
+      badge.innerHTML = TROPHY;
+      var txt = el("div"); txt.appendChild(el("b", null, "Goal day"));
+      txt.appendChild(document.createTextNode(fmtG(s.p) + " g protein, within your " + Math.round(g.kcal).toLocaleString() + " kcal goal."));
+      badge.appendChild(txt);
+    }
+    // streaks
+    var box = $("#streaks");
+    if (!historyReady) { box.hidden = true; return; }
+    var d = dailyStreak(), w = weeklyStreak();
+    box.hidden = false; box.textContent = "";
+    [[d, "day", "Daily protein streak"], [w, "week", "Weekly protein streak"]].forEach(function (x) {
+      var c = el("div", "streak" + (x[0] > 0 ? " on" : "")); c.innerHTML = FLAME;
+      var t = el("div"); t.appendChild(el("strong", "num", plural(x[0], x[1]))); t.appendChild(el("span", null, x[2]));
+      c.appendChild(t); box.appendChild(c);
+    });
+  }
+
+  // ---------- reports ----------
+  var rTab = "week", rAnchor = todayKey();
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function monthStart(k) { return k.slice(0, 8) + "01"; }
+  function monthEnd(k) { var d = parseKey(monthStart(k)); return keyOf(new Date(d.getFullYear(), d.getMonth() + 1, 0)); }
+  function addMonths(k, n) { var d = parseKey(monthStart(k)); return keyOf(new Date(d.getFullYear(), d.getMonth() + n, 1)); }
+  function range() {
+    if (rTab === "week") { var a = weekStart(rAnchor); return [a, shiftKey(a, 6)]; }
+    if (rTab === "month") return [monthStart(rAnchor), monthEnd(rAnchor)];
+    var y = rAnchor.slice(0, 4); return [y + "-01-01", y + "-12-31"];
+  }
+  function periodStats(a, b) {
+    var t = todayKey(), last = b < t ? b : t, r = { logged: 0, elapsed: 0, pHit: 0, goalDays: 0, avg: null };
+    var tot = { kcal: 0, p: 0, c: 0, f: 0, fib: 0 };
+    for (var k = a; k <= last; k = shiftKey(k, 1)) {
+      r.elapsed++;
+      var s = dayStats(k); if (!s) continue;
+      r.logged++; tot.kcal += s.kcal; tot.p += s.p; tot.c += s.c; tot.f += s.f; tot.fib += s.fib;
+      if (s.pHit) r.pHit++; if (s.goal) r.goalDays++;
+    }
+    if (r.logged) r.avg = { kcal: tot.kcal / r.logged, p: tot.p / r.logged, c: tot.c / r.logged, f: tot.f / r.logged, fib: tot.fib / r.logged };
+    var g = goalsNow();
+    // a week, month or year only counts once enough of it is logged
+    var minDays = rTab === "year" && b.slice(5) === "12-31" && a.slice(5) === "01-01" ? 120 : (dayDiff(a, b) >= 27 ? 14 : 4);
+    r.achieved = !!r.avg && r.logged >= Math.max(minDays, Math.ceil(r.elapsed / 2)) && r.avg.p >= g.p - 0.05 && r.avg.kcal <= g.kcal;
+    return r;
+  }
+  function dayDiff(a, b) { return Math.round((parseKey(b) - parseKey(a)) / 86400000); }
+  function fmtShort(k, withYear) { return parseKey(k).toLocaleDateString(undefined, { day: "numeric", month: "short", year: withYear ? "numeric" : undefined }); }
+
+  function chartSVG(items, goal) {
+    var W = 340, H = 168, L = 2, R = 36, T = 10, B = 22, cw = W - L - R, ch = H - T - B;
+    var max = goal * 1.2; items.forEach(function (it) { if (it.val > max) max = it.val * 1.05; });
+    var y = function (v) { return T + ch - (v / max) * ch; };
+    var slot = cw / items.length, bw = Math.max(3, Math.min(24, slot * 0.62));
+    var out = ['<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Calories by ' + (rTab === "year" ? "month" : "day") + '">'];
+    out.push('<line x1="' + L + '" x2="' + (L + cw) + '" y1="' + (T + ch) + '" y2="' + (T + ch) + '" style="stroke:var(--line)" stroke-width="1"/>');
+    items.forEach(function (it, i) {
+      var cx = L + slot * i + slot / 2;
+      if (it.val > 0) {
+        var top = y(it.val), h = T + ch - top, rx = Math.min(bw / 2, 5);
+        var fill = it.goal ? "var(--bar-pro)" : it.val > goal ? "var(--bar-over)" : "var(--bar-under)";
+        var op = 1;
+        out.push('<rect class="cbar" data-key="' + (it.key || "") + '" x="' + (cx - bw / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(h, 2).toFixed(1) + '" rx="' + rx + '" style="fill:' + fill + ';opacity:' + op + '"><title>' + escapeHTML(it.tip) + "</title></rect>");
+      } else if (!it.future) {
+        out.push('<circle cx="' + cx.toFixed(1) + '" cy="' + (T + ch - 2) + '" r="1.6" style="fill:var(--line)"/>');
+      }
+      if (it.label) out.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle"' + (it.today ? ' style="fill:var(--ink);font-weight:700"' : "") + ">" + it.label + "</text>");
+    });
+    var gy = y(goal).toFixed(1);
+    out.push('<line x1="' + L + '" x2="' + (L + cw) + '" y1="' + gy + '" y2="' + gy + '" style="stroke:var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>');
+    out.push('<text x="' + (W - 2) + '" y="' + (+gy + 3.5) + '" text-anchor="end">' + Math.round(goal).toLocaleString() + "</text>");
+    out.push("</svg>");
+    return out.join("");
+  }
+  function escapeHTML(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+  function chartItems(a, b) {
+    var t = todayKey(), items = [];
+    if (rTab === "year") {
+      for (var m = 0; m < 12; m++) {
+        var ms = a.slice(0, 4) + "-" + pad(m + 1) + "-01", me = monthEnd(ms), ps = ms > t ? null : periodStats(ms, me);
+        items.push({ key: ms, label: MONTHS[m].charAt(0), val: ps && ps.avg ? ps.avg.kcal : 0, goal: !!(ps && ps.avg && ps.avg.p >= goalsNow().p - 0.05), future: ms > t, today: t >= ms && t <= me,
+          tip: MONTHS[m] + ": " + (ps && ps.avg ? Math.round(ps.avg.kcal) + " kcal a day" : "no entries") });
+      }
+      return items;
+    }
+    var n = 0;
+    for (var k = a; k <= b; k = shiftKey(k, 1), n++) {
+      var s = k > t ? null : dayStats(k), d = parseKey(k);
+      var label = rTab === "week" ? d.toLocaleDateString(undefined, { weekday: "narrow" }) : ([1, 8, 15, 22, 29].indexOf(d.getDate()) !== -1 ? String(d.getDate()) : "");
+      items.push({ key: k, label: label, val: s ? s.kcal : 0, goal: !!(s && s.pHit), future: k > t, today: k === t,
+        tip: fmtShort(k) + ": " + (s ? Math.round(s.kcal) + " kcal, " + fmtG(s.p) + " g protein" : "no entries") });
+    }
+    return items;
+  }
+
+  function renderReport() {
+    var rg = range(), a = rg[0], b = rg[1], t = todayKey(), g = goalsNow();
+    document.querySelectorAll("#rTabs button").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.tab === rTab)); x.setAttribute("role", "tab"); x.setAttribute("aria-selected", String(x.dataset.tab === rTab)); });
+    var cur = a <= t && t <= b;
+    var title, sub;
+    if (rTab === "week") {
+      title = cur ? "This week" : weekStart(t) === shiftKey(a, 7) ? "Last week" : "Week of " + fmtShort(a);
+      sub = fmtShort(a) + " – " + fmtShort(b, true);
+    } else if (rTab === "month") {
+      var md = parseKey(a); title = md.toLocaleDateString(undefined, { month: "long", year: "numeric" }); sub = cur ? "This month" : "";
+    } else { title = a.slice(0, 4); sub = cur ? "This year" : ""; }
+    $("#rTitle").textContent = title; $("#rSub").textContent = sub;
+    $("#rNext").disabled = b >= t;
+
+    var body = $("#rBody"); body.textContent = "";
+    if (!historyReady) { body.appendChild(el("p", "rnote", "Loading your history…")); return; }
+    var ps = periodStats(a, b), unit = rTab === "week" ? "week" : rTab === "month" ? "month" : "year";
+
+    // hero + chart
+    var hero = el("div", "rcard" + (ps.achieved ? " achieved" : ""));
+    if (ps.achieved) {
+      var bd = el("div", "badge"); bd.innerHTML = TROPHY;
+      var bt = el("div"); bt.appendChild(el("b", null, "Goal " + unit + "!"));
+      bt.appendChild(document.createTextNode("You averaged " + fmtG(ps.avg.p) + " g protein and stayed within your calorie goal."));
+      bd.appendChild(bt); bd.style.marginBottom = "12px"; hero.appendChild(bd);
+    }
+    var hr = el("div", "rhero");
+    var left = el("div"); left.appendChild(el("span", "lbl2", "Daily average"));
+    var big = el("strong", "num", ps.avg ? Math.round(ps.avg.kcal).toLocaleString() : "–"); big.appendChild(el("small", null, "kcal")); left.appendChild(big);
+    hr.appendChild(left);
+    var side = el("div", "side"); side.appendChild(document.createTextNode("Goal " + Math.round(g.kcal).toLocaleString() + " kcal")); side.appendChild(el("br"));
+    side.appendChild(document.createTextNode(ps.logged + " of " + ps.elapsed + " days logged")); hr.appendChild(side);
+    hero.appendChild(hr);
+    var holder = el("div"); holder.innerHTML = chartSVG(chartItems(a, b), g.kcal); hero.appendChild(holder.firstChild);
+    var lg = el("div", "legend");
+    [["var(--bar-under)", "Under calories"], ["var(--bar-over)", "Over calories"], ["var(--bar-pro)", rTab === "year" ? "Protein goal month" : "Protein goal day"]].forEach(function (x) {
+      var s2 = el("span"); var i = el("i"); i.style.background = x[0]; s2.appendChild(i); s2.appendChild(document.createTextNode(x[1])); lg.appendChild(s2);
+    });
+    hero.appendChild(lg);
+    body.appendChild(hero);
+
+    // macro averages
+    var grid = el("div", "rgrid rgrid4");
+    [["p", "Protein", "--protein"], ["c", "Carbs", "--carbs"], ["f", "Fat", "--fat"], ["fib", "Fibre", "--fibre"]].forEach(function (m) {
+      var tile = el("div", "rtile"); tile.style.setProperty("--c", "var(" + m[2] + ")");
+      tile.appendChild(el("span", "k", "Avg " + m[1].toLowerCase()));
+      var v = el("span", "v num", ps.avg ? fmtG(ps.avg[m[0]]) : "–"); v.appendChild(el("small", null, " g")); tile.appendChild(v);
+      tile.appendChild(el("span", "s num", "Goal " + Math.round(g[m[0]]) + " g"));
+      var bar = el("div", "bar"); var i = el("i"); i.style.width = (ps.avg && g[m[0]] ? Math.min(ps.avg[m[0]] / g[m[0]], 1) * 100 : 0) + "%"; bar.appendChild(i); tile.appendChild(bar);
+      grid.appendChild(tile);
+    });
+    body.appendChild(grid);
+
+    // protein goal hits + goal days
+    var row = el("div", "row2b");
+    var pt = el("div", "rtile"); pt.style.setProperty("--c", "var(--protein)");
+    pt.appendChild(el("span", "k", "Protein goal hit"));
+    var pv = el("span", "v num", String(ps.pHit)); pv.appendChild(el("small", null, " of " + plural(ps.logged, "day"))); pt.appendChild(pv);
+    if (rTab === "week") {
+      var dots = el("div", "dots");
+      for (var k = a; k <= b; k = shiftKey(k, 1)) { var s = k > t ? null : dayStats(k); dots.appendChild(el("i", s ? (s.pHit ? "hit" : "log") : "")); }
+      pt.appendChild(dots);
+    } else pt.appendChild(el("span", "s", ps.logged ? Math.round(ps.pHit / ps.logged * 100) + "% of logged days" : "No days logged yet"));
+    row.appendChild(pt);
+    var gt = el("div", "rtile"); gt.style.setProperty("--c", "var(--ink)");
+    gt.appendChild(el("span", "k", "Goal days"));
+    var gv = el("span", "v num", String(ps.goalDays)); gv.appendChild(el("small", null, " of " + ps.logged)); gt.appendChild(gv);
+    gt.appendChild(el("span", "s", "Protein hit and within calories"));
+    row.appendChild(gt);
+    body.appendChild(row);
+
+    // streaks
+    var srow = el("div", "row2b");
+    [[dailyStreak(), bestDaily(), "day", "Daily protein streak"], [weeklyStreak(), bestWeekly(), "week", "Weekly protein streak"]].forEach(function (x) {
+      var tile = el("div", "rtile"); tile.style.setProperty("--c", "var(--protein)");
+      tile.appendChild(el("span", "k", x[3]));
+      tile.appendChild(el("span", "v num", plural(x[0], x[2])));
+      tile.appendChild(el("span", "s", "Best: " + plural(x[1], x[2])));
+      srow.appendChild(tile);
+    });
+    body.appendChild(srow);
+    body.appendChild(measureSection(a, b));
+    body.appendChild(el("p", "rnote", "Averages count only the days you logged food. A week counts towards the weekly streak when its protein adds up to 7 × your daily goal (" + Math.round(7 * g.p) + " g). Results use your current goals. Tap a bar to open that day."));
+  }
+
+  document.querySelectorAll("#rTabs button").forEach(function (x) {
+    x.addEventListener("click", function () { rTab = x.dataset.tab; rAnchor = todayKey(); renderReport(); });
+  });
+  function stepPeriod(n) {
+    if (rTab === "week") rAnchor = shiftKey(weekStart(rAnchor), 7 * n);
+    else if (rTab === "month") rAnchor = addMonths(rAnchor, n);
+    else rAnchor = (+rAnchor.slice(0, 4) + n) + "-01-01";
+    if (rAnchor > todayKey()) rAnchor = todayKey();
+    renderReport();
+  }
+  $("#rPrev").addEventListener("click", function () { stepPeriod(-1); });
+  $("#rNext").addEventListener("click", function () { stepPeriod(1); });
+  $("#rBody").addEventListener("click", function (e) {
+    var bar = e.target.closest && e.target.closest(".cbar"); if (!bar || !bar.dataset.key) return;
+    var k = bar.dataset.key;
+    if (rTab === "year") { rTab = "month"; rAnchor = k; renderReport(); return; }
+    closeSheet(); goTo(k);
+  });
+  $("#openReports").addEventListener("click", function () { rAnchor = todayKey(); renderReport(); showSheet("#reportSheet"); if (!historyReady && state.ready) loadHistory(); });
+
+
+  // ---------- backup and restore (data lives on this device) ----------
+  function hasData(d) { return d && ((d.entries && d.entries.length) || (d.measurements && d.measurements.length) || d.weight > 0); }
+  function buildBackup() {
+    var days = {};
+    Object.keys(allDays).forEach(function (k) { if (hasData(allDays[k])) days[k] = clone(allDays[k]); });
+    if (hasData(state.day)) days[state.date] = clone(state.day);
+    return { app: "my-calorie-tracker", format: 1, exportedAt: new Date().toISOString(), settings: clone(state.settings), days: days };
+  }
+  function lastBackupText() {
+    var t = lsGet("lastBackup");
+    if (!t) return "never";
+    var days = Math.floor((Date.now() - t) / 86400000);
+    return days <= 0 ? "today" : days === 1 ? "yesterday" : days + " days ago";
+  }
+  function localNote() { return "Saved on this iPhone · Last backup: " + lastBackupText(); }
+  $("#backupBtn").addEventListener("click", async function () {
+    var msg = $("#exportMsg");
+    if (!historyReady) await loadHistory();
+    var data = buildBackup(), n = Object.keys(data.days).length;
+    var json = JSON.stringify(data), name = "calorie-tracker-backup-" + todayKey() + ".json";
+    var file = null; try { file = new File([json], name, { type: "application/json" }); } catch (e) {}
+    try {
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: name });
+      } else {
+        var url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+        var a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      }
+      lsSet("lastBackup", Date.now());
+      msg.textContent = "Backup ready: " + plural(n, "day") + " of data. Choose Save to Files and pick iCloud Drive.";
+      setNote("local");
+    } catch (e) {
+      msg.textContent = e && e.name === "AbortError" ? "Backup cancelled." : "Couldn't create the backup. Try again.";
+    }
+  });
+  function restoreFrom(text) {
+    var msg = $("#exportMsg"), data;
+    try { data = JSON.parse(text); } catch (e) { msg.textContent = "That isn't a backup file from this app."; return; }
+    if (!data || data.app !== "my-calorie-tracker" || !data.days || typeof data.days !== "object") { msg.textContent = "That isn't a backup file from this app."; return; }
+    var keys = Object.keys(data.days).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); });
+    var when = data.exportedAt ? new Date(data.exportedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "an earlier date";
+    if (!window.confirm("Replace everything in the app with this backup from " + when + " (" + plural(keys.length, "day") + ")? Anything logged here since then will be lost.")) return;
+    try {
+      var drop = [];
+      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(LS + "day-") === 0) drop.push(k); }
+      drop.forEach(function (k) { localStorage.removeItem(k); });
+      keys.forEach(function (k) { var d = data.days[k]; if (d && typeof d === "object") lsSet("day-" + k, d); });
+      if (data.settings && typeof data.settings === "object") lsSet("settings", data.settings);
+      if (data.settings && data.settings.theme) { try { localStorage.setItem("ct1:theme", data.settings.theme); } catch (e) {} }
+      lsSet("lastBackup", Date.now());
+      location.reload();
+    } catch (e) { msg.textContent = "Couldn't restore: this iPhone may be out of storage."; }
+  }
+  $("#restoreBtn").addEventListener("click", function () { $("#restoreFile").value = ""; $("#restoreFile").click(); });
+  $("#restoreFile").addEventListener("change", function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function () { restoreFrom(String(r.result)); }; r.readAsText(f);
+  });
+  $("#pasteBtn").addEventListener("click", function () { restoreFrom($("#pasteText").value.trim()); });
+
+  // refresh when the app comes back to the foreground (new day, edits from another device)
+  var lastToday = todayKey();
+  document.addEventListener("visibilitychange", async function () {
+    if (document.visibilityState !== "visible" || !state.ready || pending > 0 || openSheet) return;
+    var t = todayKey();
+    if (t !== lastToday) { if (state.date === lastToday) state.date = t; lastToday = t; }
+    await loadSettings(); await loadDay(); loadHistory();
+  });
+
+  if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js"); } catch (e) {} }
+  if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) {} }
+
+  // ---------- boot ----------
+  render();
+  (async function boot() {
+    await initStore();
+    await loadSettings();
+    await loadDay();
+    state.ready = true;
+    if (noteState !== "error") setNote(store.mode === "cloud" ? "cloud" : "local");
+    render();
+    loadHistory();
+  })();
+})();
+</script>
+</body>
+</html>
