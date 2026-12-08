@@ -227,6 +227,44 @@ button { cursor: pointer; }
 .result .rv { font-weight: 600; color: var(--ink); }
 .result .rleft { font-size: 13px; color: var(--muted); }
 #labelBlock.collapsed { display: none; }
+.rhflex { display: flex; justify-content: space-between; align-items: center; }
+.rhlink { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 13px; text-transform: none; letter-spacing: 0; padding: 0; }
+.mflist { display: grid; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-top: 12px; }
+.mfnone { margin: 0; padding: 14px; color: var(--muted); font-size: 14px; }
+.mfitem { border-top: 1px solid var(--line); padding: 12px 14px; display: grid; gap: 12px; }
+.mfitem:first-child { border-top: 0; }
+.mftop { display: grid; gap: 6px; }
+.mftxt { display: grid; gap: 4px; min-width: 0; }
+.mfnrow { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.mfn { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.mfk { flex: none; font-size: 13px; color: var(--muted); }
+.mfmac { display: flex; gap: 12px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.mfmac span { display: inline-flex; align-items: center; gap: 5px; }
+.mfmac i { width: 7px; height: 7px; border-radius: 2px; background: var(--c); }
+.mfacts { display: flex; gap: 18px; }
+.mfacts .linkbtn { padding: 2px 0; font-size: 14px; }
+.mfacts .mfdel { color: var(--over); }
+.mfedit { display: grid; gap: 12px; }
+.mfper { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.mfsave .primary { width: 100%; min-height: 46px; font-size: 16px; }
+/* shared: nutrition rows with inputs (Goals, Food manager) */
+.rn2.nin { align-items: center; cursor: text; }
+.nin .rv { display: inline-flex; align-items: baseline; gap: 4px; }
+.nin input { width: 64px; text-align: right; background: transparent; border: 0; border-bottom: 1px dashed var(--line); border-radius: 0; color: var(--ink); font: inherit; font-weight: 600; font-size: 16px; padding: 2px 0; -webkit-appearance: none; appearance: none; -moz-appearance: textfield; }
+.nin input::-webkit-outer-spin-button, .nin input::-webkit-inner-spin-button, .bigin::-webkit-outer-spin-button, .bigin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.nin input:focus, .bigin:focus { outline: none; border-bottom: 1px solid var(--accent); }
+.nin input:disabled { color: var(--muted); border-bottom-color: transparent; }
+.nin small, .kin small { font-size: 13px; color: var(--muted); font-weight: 500; }
+.kin { cursor: text; display: flex; align-items: baseline; gap: 6px; }
+.bigin { width: 5.2ch; background: transparent; border: 0; border-bottom: 1px dashed var(--line); border-radius: 0; color: var(--ink); font-family: var(--font-display); font-size: 34px; line-height: 1; padding: 0 0 2px; -webkit-appearance: none; appearance: none; -moz-appearance: textfield; }
+.checkrow.small { font-size: 14px; color: var(--muted); }
+.mfitem .rnut { background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; }
+.mfitem .rnut { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.mfitem, .mfitem > *, .mftop, .mfedit { min-width: 0; }
+.mflist { min-width: 0; }
+.mfitem .rn2 { display: flex; justify-content: space-between; align-items: center; font-size: 15px; padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.mfitem .rk { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); }
+.mfitem .rk i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
 .pastebox summary { color: var(--accent); font-weight: 600; font-size: 14px; cursor: pointer; padding: 4px 0; }
 .pastebox[open] { display: grid; gap: 10px; }
 .pastebox textarea { width: 100%; font: inherit; font-size: 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
@@ -483,19 +521,27 @@ button { cursor: pointer; }
   <div class="grab"></div>
   <div class="sheet-head"><h2 id="goalTitle">Daily goals</h2><button class="linkbtn" type="button" data-close>Cancel</button></div>
   <form class="form" id="goalForm" novalidate>
-    <div class="field"><label for="gKcal">Calories (kcal)</label><input id="gKcal" type="number" inputmode="numeric" min="0" step="10"></div>
-    <div class="row3">
-      <div class="field p"><label for="gP">Protein g</label><input id="gP" type="number" inputmode="numeric" min="0" step="1"></div>
-      <div class="field c"><label for="gC">Carbs g</label><input id="gC" type="number" inputmode="numeric" min="0" step="1"></div>
-      <div class="field f"><label for="gF">Fat g</label><input id="gF" type="number" inputmode="numeric" min="0" step="1"></div>
+    <div class="result num">
+      <div class="rhead"><span class="rtitle">Per day</span></div>
+      <label class="rkcal kin" for="gKcal"><input id="gKcal" class="bigin" type="number" inputmode="numeric" min="0" step="10" aria-label="Calories per day"><small>kcal</small></label>
+      <div class="rnut">
+        <label class="rn2 nin" for="gP" style="--c:var(--protein)"><span class="rk"><i></i>Protein</span><span class="rv"><input id="gP" type="number" inputmode="numeric" min="0" step="1"><small>g</small></span></label>
+        <label class="rn2 nin" for="gC" style="--c:var(--carbs)"><span class="rk"><i></i>Carbs</span><span class="rv"><input id="gC" type="number" inputmode="numeric" min="0" step="1"><small>g</small></span></label>
+        <label class="rn2 nin" for="gF" style="--c:var(--fat)"><span class="rk"><i></i>Fat</span><span class="rv"><input id="gF" type="number" inputmode="numeric" min="0" step="1"><small>g</small></span></label>
+        <label class="rn2 nin" for="gFib" style="--c:var(--fibre)"><span class="rk"><i></i>Fibre</span><span class="rv"><input id="gFib" type="number" inputmode="numeric" min="0" step="1"><small>g</small></span></label>
+      </div>
+      <label class="checkrow small" for="gAuto"><input id="gAuto" type="checkbox"> Carbs fill the rest of the calories (nearest 5 g)</label>
+      <div class="rleft" id="goalPreview"></div>
     </div>
-    <div class="row2"><div class="field fib"><label for="gFib">Fibre g</label><input id="gFib" type="number" inputmode="numeric" min="0" step="1"></div></div>
-    <label class="checkrow" for="gAuto"><input id="gAuto" type="checkbox"> Carbs make up the rest of the calories (nearest 5 g)</label>
-    <div class="preview num" id="goalPreview"></div>
-    <button class="secondary" type="button" id="matchKcal">Set calories to match macros</button>
+    <button class="linkbtn" type="button" id="matchKcal" style="justify-self:start">Set calories to match macros</button>
     <p class="err" id="goalErr"></p>
     <div class="sheet-actions"><button class="primary" type="submit">Save goals</button></div>
   </form>
+  <div class="datasec">
+    <h3>Food manager</h3>
+    <p class="hint">Find a saved food to edit or delete it.</p>
+    <button class="secondary" type="button" id="openFoods">Open food manager</button>
+  </div>
   <div class="datasec" id="dataSec">
     <h3>Your data</h3>
     <p class="hint">Everything is saved on this iPhone. Back up now and then to iCloud Drive or Files, and always before deleting the app icon.</p>
@@ -507,6 +553,15 @@ button { cursor: pointer; }
     </details>
     <p class="hint" id="exportMsg" role="status"></p>
   </div>
+</section>
+
+<!-- Food manager sheet -->
+<section class="sheet tall" id="foodsSheet" role="dialog" aria-modal="true" aria-labelledby="foodsTitle">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2 id="foodsTitle">Food manager</h2><button class="linkbtn" type="button" data-close>Done</button></div>
+  <div class="field"><label for="mfSearch">Search your foods</label><input id="mfSearch" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="e.g. chicken"></div>
+  <p class="hint" id="mfCount" style="margin:10px 0 0"></p>
+  <div class="mflist" id="mfList" hidden></div>
 </section>
 
 <!-- Measurements sheet -->
@@ -955,6 +1010,7 @@ button { cursor: pointer; }
   }
   function myFoods() { return (state.settings.recents || []).map(normFood).filter(Boolean); }
   var list = $("#foodList");
+  function labelFull(L) { return labelText(L) + " · Fibre " + fmtG(L.fib || 0); }
   function labelText(L) { return Math.round(L.kcal) + " kcal per " + r2(L.ref) + " " + unitLabel(L.refUnit) + " · P " + fmtG(L.p) + " · C " + fmtG(L.c) + " · F " + fmtG(L.f); }
   function resultButton(name, sub, onPick) {
     var b = el("button"); b.type = "button"; b.setAttribute("role", "option");
@@ -1041,9 +1097,13 @@ button { cursor: pointer; }
     if (picked && text === picked.toLowerCase()) { closeResults(); return; }
     list.textContent = "";
     if (mine.length) {
-      list.appendChild(el("div", "rh", "Your foods"));
+      var yh = el("div", "rh rhflex"); yh.appendChild(el("span", null, "Your foods"));
+      var mg = el("button", "rhlink", "Edit or delete"); mg.type = "button";
+      mg.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+      mg.addEventListener("click", function () { closeSheet(); setTimeout(openFoodsSheet, 80); });
+      yh.appendChild(mg); list.appendChild(yh);
       mine.slice(0, tokens.length ? 6 : 10).forEach(function (m) {
-        list.appendChild(resultButton(m.name, labelText(m.label) + " · last " + r2(m.lastQty) + " " + unitLabel(m.lastUnit), function () { pick(m); }));
+        list.appendChild(resultButton(m.name, labelFull(m.label) + " · last " + r2(m.lastQty) + " " + unitLabel(m.lastUnit), function () { pick(m); }));
       });
     }
     if (tokens.length) {
@@ -1131,10 +1191,9 @@ button { cursor: pointer; }
   $("#addFood").addEventListener("click", function () { openFood(null, null); });
 
   function remember(name, L, qty, u) {
-    var list = (state.settings.recents || []).filter(function (r) { return r && r.name && r.name.toLowerCase() !== name.toLowerCase(); });
+    var list = myFoods().filter(function (r) { return normName(r.name) !== normName(name); });
     list.unshift({ name: name, label: L, lastQty: qty, lastUnit: u });
-    state.settings.recents = list.slice(0, 1000);
-    persist("settings", state.settings);
+    saveFoods(list);
   }
 
   $("#foodForm").addEventListener("submit", function (ev) {
@@ -1168,21 +1227,94 @@ button { cursor: pointer; }
   });
 
 
+  // ---------- food manager: search, edit, delete ----------
+  var mfOpen = null;
+  function normName(n) { return String(n || "").toLowerCase().replace(/[^a-z0-9ഀ-ൿ]+/g, " ").trim(); }
+  function saveFoods(list) { state.settings.recents = list.slice(0, 1000); persist("settings", state.settings); }
+  function nutRow(label, cssVar, input, unitText) {
+    var row = el("label", "rn2 nin"); row.style.setProperty("--c", "var(" + cssVar + ")");
+    var k = el("span", "rk"); k.appendChild(el("i")); k.appendChild(document.createTextNode(label)); row.appendChild(k);
+    var v = el("span", "rv"); v.appendChild(input); if (unitText) v.appendChild(el("small", null, unitText)); row.appendChild(v);
+    return row;
+  }
+  function numInput(val) { var i = el("input"); i.type = "number"; i.inputMode = "decimal"; i.min = "0"; i.step = "any"; i.value = val ? String(r2(val)) : ""; i.placeholder = "0"; return i; }
+  function renderFoods() {
+    var foods = myFoods(), q = normName($("#mfSearch").value);
+    var box = $("#mfList"); box.textContent = "";
+    $("#mfCount").textContent = !foods.length ? "Foods you log are saved here automatically." : !q ? "Type to search your " + foods.length + " saved " + (foods.length === 1 ? "food" : "foods") + "." : "";
+    if (!q) { box.hidden = true; return; }
+    var shown = foods.filter(function (f) { return normName(f.name).indexOf(q) !== -1; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    box.hidden = false;
+    if (!shown.length) { box.appendChild(el("p", "mfnone", "No saved food matches that.")); return; }
+    shown.forEach(function (f) {
+      var item = el("div", "mfitem" + (mfOpen === f.name ? " open" : ""));
+      var L0 = f.label, top = el("div", "mftop");
+      var txt = el("div", "mftxt");
+      var nm = el("div", "mfnrow"); nm.appendChild(el("span", "mfn", f.name)); nm.appendChild(el("span", "mfk num", Math.round(L0.kcal) + " kcal / " + r2(L0.ref) + " " + unitLabel(L0.refUnit))); txt.appendChild(nm);
+      var mac = el("div", "mfmac num");
+      [["P", L0.p, "--protein"], ["C", L0.c, "--carbs"], ["F", L0.f, "--fat"], ["Fibre", L0.fib || 0, "--fibre"]].forEach(function (m) {
+        var sp = el("span"); sp.style.setProperty("--c", "var(" + m[2] + ")"); sp.appendChild(el("i")); sp.appendChild(document.createTextNode(m[0] + " " + fmtG(m[1]))); mac.appendChild(sp);
+      });
+      txt.appendChild(mac); top.appendChild(txt);
+      var acts = el("div", "mfacts");
+      var eb = el("button", "linkbtn", mfOpen === f.name ? "Close" : "Edit"); eb.type = "button";
+      eb.addEventListener("click", function () { mfOpen = mfOpen === f.name ? null : f.name; renderFoods(); });
+      var db = el("button", "linkbtn mfdel", "Delete"); db.type = "button";
+      db.addEventListener("click", function () {
+        if (!window.confirm("Delete “" + f.name + "” from your foods? Past log entries stay as they are.")) return;
+        saveFoods(myFoods().filter(function (x) { return x.name !== f.name; }));
+        if (mfOpen === f.name) mfOpen = null; renderFoods();
+      });
+      acts.appendChild(eb); acts.appendChild(db); top.appendChild(acts);
+      item.appendChild(top);
+      if (mfOpen === f.name) {
+        var L = f.label, ed = el("div", "mfedit");
+        var fld = el("div", "field"); var lb = el("label", null, "Name"); var nin = el("input"); nin.type = "text"; nin.value = f.name; nin.maxLength = 80; nin.id = "mfName";
+        lb.setAttribute("for", "mfName"); fld.appendChild(lb); fld.appendChild(nin); ed.appendChild(fld);
+        ed.appendChild(el("div", "mfper", "Values per " + r2(L.ref) + " " + unitLabel(L.refUnit)));
+        var ik = numInput(L.kcalAuto ? 0 : L.kcal), ip = numInput(L.p), ic = numInput(L.c), iff = numInput(L.f), ifb = numInput(L.fib);
+        if (L.kcalAuto) ik.placeholder = String(Math.round(L.kcal));
+        var grid = el("div", "rnut");
+        grid.appendChild(nutRow("Calories", "--ink", ik, "kcal")); grid.appendChild(nutRow("Protein", "--protein", ip, "g"));
+        grid.appendChild(nutRow("Carbs", "--carbs", ic, "g")); grid.appendChild(nutRow("Fat", "--fat", iff, "g"));
+        grid.appendChild(nutRow("Fibre", "--fibre", ifb, "g"));
+        ed.appendChild(grid);
+        var msg = el("p", "err"); ed.appendChild(msg);
+        var row = el("div", "mfsave");
+        var sv = el("button", "primary", "Save"); sv.type = "button";
+        sv.addEventListener("click", function () {
+          var nn = nin.value.trim(); if (!nn) { msg.textContent = "Enter a name."; return; }
+          var all = myFoods();
+          if (all.some(function (x) { return x.name !== f.name && normName(x.name) === normName(nn); })) { msg.textContent = "You already have a food with this name."; return; }
+          var v = function (i) { var x = parseFloat(i.value); return isFinite(x) && x > 0 ? x : 0; };
+          var NL = Object.assign({}, L, { p: v(ip), c: v(ic), f: v(iff), fib: v(ifb) });
+          NL.kcalAuto = ik.value.trim() === ""; NL.kcal = NL.kcalAuto ? kcalFromMacros(NL.p, NL.c, NL.f) : v(ik);
+          if (!NL.kcal && !NL.p && !NL.c && !NL.f) { msg.textContent = "Enter the calories, or protein, carbs and fat."; return; }
+          saveFoods(all.map(function (x) { return x.name === f.name ? Object.assign({}, x, { name: nn, label: NL }) : x; }));
+          mfOpen = null; renderFoods();
+        });
+        row.appendChild(sv); ed.appendChild(row);
+        item.appendChild(ed);
+      }
+      box.appendChild(item);
+    });
+  }
+  function openFoodsSheet() { mfOpen = null; $("#mfSearch").value = ""; renderFoods(); showSheet("#foodsSheet"); setTimeout(function () { $("#mfSearch").focus(); }, 300); }
+  $("#mfSearch").addEventListener("input", function () { mfOpen = null; renderFoods(); });
+  $("#openFoods").addEventListener("click", function () { closeSheet(); setTimeout(openFoodsSheet, 80); });
+
   // goals
   var G = { kcal: $("#gKcal"), p: $("#gP"), c: $("#gC"), f: $("#gF") };
   var gAuto = $("#gAuto");
   function updateGoalPreview() {
+    G.kcal.style.width = Math.max(2, String(G.kcal.value || "").length) * 0.62 + 0.3 + "em";
     if (gAuto.checked) G.c.value = restCarbs(num(G.kcal.value), num(G.p.value), num(G.f.value));
     G.c.disabled = gAuto.checked;
     $("#matchKcal").hidden = gAuto.checked;
     var p = num(G.p.value), c = num(G.c.value), f = num(G.f.value), k = num(G.kcal.value);
     var mk = Math.round(kcalFromMacros(p, c, f));
-    var pv = $("#goalPreview"); pv.textContent = "";
-    pv.appendChild(document.createTextNode("Your macro goals add up to "));
-    pv.appendChild(el("b", null, mk.toString() + " kcal"));
-    pv.appendChild(document.createTextNode(k && mk ? (Math.abs(mk - k) <= 25 ? ", in line with your calorie goal." : " (" + (mk > k ? (mk - k) + " above" : (k - mk) + " below") + " your calorie goal).") : "."));
-    pv.appendChild(document.createElement("br"));
-    pv.appendChild(document.createTextNode("Protein and carbs have 4 kcal per gram, fat has 9."));
+    var pv = $("#goalPreview");
+    pv.textContent = !mk ? "Protein and carbs have 4 kcal per gram, fat has 9." : "Protein, carbs and fat add up to " + mk + " kcal" + (k ? (Math.abs(mk - k) <= 25 ? ", in line with your calorie goal." : " (" + (mk > k ? (mk - k) + " above" : (k - mk) + " below") + " your calorie goal).") : ".");
   }
   Object.keys(G).forEach(function (k) { G[k].addEventListener("input", function () { $("#goalErr").textContent = ""; updateGoalPreview(); }); });
   $("#matchKcal").addEventListener("click", function () {

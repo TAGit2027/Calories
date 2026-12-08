@@ -1,5 +1,5 @@
 // My Calorie Tracker: offline support. The page is fetched fresh when online (so updates arrive), and from cache when offline.
-const CACHE = "ct-v10";
+const CACHE = "ct-v13";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png", "./usda.json"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {
