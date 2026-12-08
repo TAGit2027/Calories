@@ -194,6 +194,39 @@ button { cursor: pointer; }
 .results .rnote2 { padding: 8px 12px 12px; font-size: 13px; color: var(--muted); }
 .results .offbtn { color: var(--accent); }
 .results .offbtn .rn { color: var(--accent); }
+.labelhead { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 0; text-align: left; }
+.labelhead .blockhead { flex: none; }
+.labelhead .labelsum { flex: 1 1 0; width: 0; min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.labelhead { min-width: 0; overflow: hidden; }
+.labelhead .labeledit { flex: none; color: var(--accent); font-weight: 600; font-size: 14px; }
+.labelbody { display: grid; gap: 12px; }
+#labelBlock:not(.collapsed) .labelsum { display: none; }
+#labelBlock.collapsed .labelbody { display: none; }
+.result .rtiles { display: grid; grid-template-columns: 1.3fr repeat(4, minmax(0,1fr)); gap: 8px; }
+.result .rt { background: var(--surface); border-radius: 12px; padding: 10px 6px; display: grid; justify-items: center; gap: 2px; text-align: center; min-width: 0; }
+.result .rt b { font-family: var(--font-display); font-size: 20px; line-height: 1.1; color: var(--c, var(--ink)); }
+.result .rt span { font-size: 11px; color: var(--muted); line-height: 1.2; overflow-wrap: anywhere; }
+.form > * { min-width: 0; }
+
+
+.result .rt b small { font-size: 11px; font-family: var(--font-body); font-weight: 500; color: var(--muted); margin-left: 1px; }
+.result .rtk b { font-size: 26px; color: var(--ink); }
+.result { background: var(--accent-soft); border-radius: 18px; padding: 14px 16px 16px; display: grid; gap: 12px; }
+.result .rhead { display: flex; justify-content: space-between; align-items: center; margin: -4px 0 -6px; }
+.result .rtitle { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.result .rEdit { padding: 6px 2px; font-size: 15px; }
+.result #foodPreview { display: grid; gap: 12px; }
+.result .rkcal { display: flex; align-items: baseline; gap: 10px; }
+.result .rkcal strong { font-family: var(--font-display); font-size: 34px; line-height: 1; }
+.result .rkcal strong small { font-family: var(--font-body); font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 5px; }
+.result .rfor { font-size: 14px; color: var(--muted); }
+.result .rnut { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; }
+.result .rn2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.result .rk { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); }
+.result .rk i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+.result .rv { font-weight: 600; color: var(--ink); }
+.result .rleft { font-size: 13px; color: var(--muted); }
+#labelBlock.collapsed { display: none; }
 .pastebox summary { color: var(--accent); font-weight: 600; font-size: 14px; cursor: pointer; padding: 4px 0; }
 .pastebox[open] { display: grid; gap: 10px; }
 .pastebox textarea { width: 100%; font: inherit; font-size: 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
@@ -405,35 +438,38 @@ button { cursor: pointer; }
       <p class="srcline" id="srcLine" hidden></p>
     </div>
 
-    <div class="block">
-      <div class="blockhead">Nutrition label</div>
-      <div class="field"><label for="lRef">Values per</label>
-        <div class="qtyrow"><input id="lRef" type="number" inputmode="decimal" min="0" step="any" value="100"><div class="seg seg3u" id="refUnitSeg" role="group" aria-label="Label unit"><button type="button" data-unit="g">g</button><button type="button" data-unit="ml">ml</button><button type="button" data-unit="pc">no.</button></div></div>
-      </div>
-      <div class="row2">
-        <div class="field"><label for="fKcal">Calories</label><input id="fKcal" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
-        <div class="field p"><label for="fP">Protein g</label><input id="fP" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
-      </div>
-      <div class="row2">
-        <div class="field c"><label for="fC">Carbs g</label><input id="fC" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
-        <div class="field f"><label for="fF">Fat g</label><input id="fF" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
-      </div>
-      <div class="row2">
-        <div class="field fib"><label for="fFib">Fibre g</label><input id="fFib" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
-      </div>
-      <p class="hint" id="labelHint">Copy these from the pack. Leave Calories empty to work it out from protein, carbs and fat.</p>
-      <p class="warn" id="labelWarn" hidden></p>
+    <div class="field"><label for="fQty">Quantity</label>
+      <div class="qtyrow"><input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="100"><div class="seg seg3u" id="unitSeg" role="group" aria-label="Unit"><button type="button" data-unit="g">g</button><button type="button" data-unit="ml">ml</button><button type="button" data-unit="pc">no.</button></div></div>
+    </div>
+    <div class="field" id="pieceRow" hidden><label for="fPieceG">Weight of 1 piece (g)</label><input id="fPieceG" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 40"><p class="hint" style="margin:0">Needed to convert between pieces and grams.</p></div>
+
+    <div class="result num">
+      <div class="rhead"><span class="rtitle">Nutrition</span><button type="button" class="linkbtn rEdit" id="labelToggle" aria-expanded="false" aria-controls="labelBlock">Edit</button></div>
+      <div id="foodPreview" aria-live="polite"></div>
     </div>
 
-    <div class="block">
-      <div class="blockhead">How much you had</div>
-      <div class="field"><label for="fQty">Quantity</label>
-        <div class="qtyrow"><input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="100"><div class="seg seg3u" id="unitSeg" role="group" aria-label="Unit"><button type="button" data-unit="g">g</button><button type="button" data-unit="ml">ml</button><button type="button" data-unit="pc">no.</button></div></div>
+    <div class="block" id="labelBlock">
+      <div class="blockhead">Edit nutrition</div>
+      <div class="labelbody" id="labelBody">
+        <div class="field"><label for="lRef">Values per</label>
+          <div class="qtyrow"><input id="lRef" type="number" inputmode="decimal" min="0" step="any" value="100"><div class="seg seg3u" id="refUnitSeg" role="group" aria-label="Label unit"><button type="button" data-unit="g">g</button><button type="button" data-unit="ml">ml</button><button type="button" data-unit="pc">no.</button></div></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="fKcal">Calories</label><input id="fKcal" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
+          <div class="field p"><label for="fP">Protein g</label><input id="fP" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
+        </div>
+        <div class="row2">
+          <div class="field c"><label for="fC">Carbs g</label><input id="fC" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
+          <div class="field f"><label for="fF">Fat g</label><input id="fF" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
+        </div>
+        <div class="row2">
+          <div class="field fib"><label for="fFib">Fibre g</label><input id="fFib" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
+        </div>
+        <p class="hint" id="labelHint">Enter the values from the pack for the amount above (for example per 100 g). The app works out your quantity from these, and remembers them for this food. Leave Calories empty to work it out from protein, carbs and fat.</p>
+        <p class="warn" id="labelWarn" hidden></p>
       </div>
-      <div class="field" id="pieceRow" hidden><label for="fPieceG">Weight of 1 piece (g)</label><input id="fPieceG" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 40"><p class="hint" style="margin:0">Needed to convert between pieces and grams.</p></div>
     </div>
 
-    <div class="result num" id="foodPreview" aria-live="polite"></div>
     <p class="err" id="foodErr"></p>
     <div class="sheet-actions">
       <button class="primary" type="submit" id="foodSave">Add to log</button>
@@ -850,24 +886,36 @@ button { cursor: pointer; }
     } else warn.hidden = true;
     syncSegs();
     var box = $("#foodPreview"); box.textContent = "";
-    var t = calcTotals(L, nv(F.qty), unit);
-    if (!t) {
-      box.classList.add("empty");
-      box.textContent = !L.ref ? "Enter the amount the label values are for." : !nv(F.qty) ? "Enter how much you had." : "Enter the weight of 1 piece to convert between pieces and grams.";
-      return;
-    }
-    box.classList.remove("empty");
-    var top = el("div", "rtop"); top.appendChild(el("span", "rlbl", "This entry"));
-    var kc = el("strong", null, String(Math.round(t.kcal))); kc.appendChild(el("small", null, " kcal")); top.appendChild(kc);
+    var q = nv(F.qty), noLabel = !(L.kcal || L.p || L.c || L.f);
+    var t = noLabel ? null : calcTotals(L, q, unit);
+    var top = el("div", "rkcal");
+    var big = el("strong", null, t ? String(Math.round(t.kcal)) : "–"); big.appendChild(el("small", null, "kcal"));
+    top.appendChild(big);
+    if (q) top.appendChild(el("span", "rfor", "for " + r2(q) + " " + unitLabel(unit)));
     box.appendChild(top);
-    var mac = el("div", "rmac");
-    [["P", t.p, "--protein"], ["C", t.c, "--carbs"], ["F", t.f, "--fat"], ["Fibre", t.fib, "--fibre"]].forEach(function (x) {
-      var s = el("span"); s.style.setProperty("--c", "var(" + x[2] + ")"); s.appendChild(el("i")); s.appendChild(document.createTextNode(x[0] + " " + fmtG(x[1]) + " g")); mac.appendChild(s);
+    var grid = el("div", "rnut");
+    [["Protein", t && t.p, "--protein"], ["Carbs", t && t.c, "--carbs"], ["Fat", t && t.f, "--fat"], ["Fibre", t && t.fib, "--fibre"]].forEach(function (x) {
+      var row = el("div", "rn2"); row.style.setProperty("--c", "var(" + x[2] + ")");
+      var k = el("span", "rk"); k.appendChild(el("i")); k.appendChild(document.createTextNode(x[0])); row.appendChild(k);
+      row.appendChild(el("span", "rv", t ? fmtG(x[1]) + " g" : "–"));
+      grid.appendChild(row);
     });
-    box.appendChild(mac);
-    var left = Math.round((state.settings.goals.kcal || 0) - sum(state.day.entries.filter(function (e) { return e.id !== editingId; })).kcal - t.kcal);
-    box.appendChild(el("div", "rleft", left >= 0 ? "Leaves " + left + " kcal for the day." : "Puts the day " + (-left) + " kcal over."));
+    box.appendChild(grid);
+    var note;
+    if (!t) note = noLabel ? "Enter this food's values below once. After that, just change the quantity." : !L.ref ? "Enter the amount the values are for." : !q ? "Enter the quantity." : "Enter the weight of 1 piece to convert between pieces and grams.";
+    else { var left = Math.round((state.settings.goals.kcal || 0) - sum(state.day.entries.filter(function (e) { return e.id !== editingId; })).kcal - t.kcal); note = left >= 0 ? "Leaves " + left + " kcal for the day." : "Puts the day " + (-left) + " kcal over."; }
+    box.appendChild(el("div", "rleft", note));
   }
+  function setLabelOpen(open) {
+    $("#labelBlock").classList.toggle("collapsed", !open);
+    $("#labelToggle").setAttribute("aria-expanded", String(open));
+    $("#labelToggle").textContent = open ? "Done" : "Edit";
+  }
+  $("#labelToggle").addEventListener("click", function () {
+    var open = $("#labelBlock").classList.contains("collapsed");
+    setLabelOpen(open);
+    if (open) setTimeout(function () { $("#labelBlock").scrollIntoView({ behavior: "smooth", block: "nearest" }); F.kcal.focus({ preventScroll: true }); }, 60);
+  });
   function clearErr() { $("#foodErr").textContent = ""; }
   [F.ref, F.kcal, F.p, F.c, F.f, F.fib, F.qty, F.pieceG].forEach(function (inp) { inp.addEventListener("input", function () { clearErr(); updateFoodPreview(); }); });
 
@@ -945,7 +993,7 @@ button { cursor: pointer; }
     sl.appendChild(document.createTextNode("Values per 100 " + L.refUnit + " from "));
     sl.appendChild(el("b", null, srcText || r[7]));
     sl.appendChild(document.createTextNode(L.pieceG ? " · 1 piece ≈ " + r2(L.pieceG) + " g. Check against your pack or recipe." : ". Check against your pack or recipe."));
-    closeResults(); clearErr(); updateFoodPreview(); F.name.blur();
+    setLabelOpen(false); closeResults(); clearErr(); updateFoodPreview(); F.name.blur();
   }
 
   // packaged foods from Open Food Facts (needs internet)
@@ -1043,11 +1091,11 @@ button { cursor: pointer; }
     fillLabel(m.label);
     unit = m.lastUnit || m.label.refUnit; setNum(F.qty, m.lastQty || m.label.ref);
     var sl = $("#srcLine"); sl.hidden = false; sl.textContent = "From your foods. Change the quantity; everything else is worked out.";
-    closeResults(); clearErr(); updateFoodPreview(); F.name.blur();
+    setLabelOpen(false); closeResults(); clearErr(); updateFoodPreview(); F.name.blur();
   }
   F.name.addEventListener("input", function () {
     clearErr();
-    if (picked && F.name.value.trim() !== picked) { picked = null; $("#srcLine").hidden = true; }
+    if (picked && F.name.value.trim() !== picked) { picked = null; $("#srcLine").hidden = true; setLabelOpen(true); }
     renderResults();
   });
   F.name.addEventListener("focus", renderResults);
@@ -1071,7 +1119,9 @@ button { cursor: pointer; }
       }
       fillLabel(L);
       unit = e.qty != null ? (e.unit || "g") : "pc"; setNum(F.qty, e.qty != null ? e.qty : 1);
+      setLabelOpen(false);
     } else {
+      setLabelOpen(true);
       F.name.value = ""; refUnit = "g"; unit = "g"; F.ref.value = "100"; F.qty.value = "100";
       ["kcal", "p", "c", "f", "fib", "pieceG"].forEach(function (k) { F[k].value = ""; });
     }
@@ -1092,9 +1142,9 @@ button { cursor: pointer; }
     closeResults();
     var name = F.name.value.trim(), L = readLabel(), qty = nv(F.qty), err = $("#foodErr");
     if (!name) { err.textContent = "Choose one of your foods or type a name."; F.name.focus(); return; }
-    if (!L.kcal && !L.p && !L.c && !L.f) { err.textContent = "Enter the calories, or protein, carbs and fat, from the label."; F.kcal.focus(); return; }
-    if (!L.ref) { err.textContent = "Enter the amount the label values are for."; F.ref.focus(); return; }
-    if (!qty) { err.textContent = "Enter how much you had, in " + UNIT_WORD[unit] + "."; F.qty.focus(); return; }
+    if (!L.kcal && !L.p && !L.c && !L.f) { setLabelOpen(true); err.textContent = "Enter the calories, or protein, carbs and fat, from the label."; F.kcal.focus(); return; }
+    if (!L.ref) { setLabelOpen(true); err.textContent = "Enter the amount the label values are for."; F.ref.focus(); return; }
+    if (!qty) { err.textContent = "Enter the quantity, in " + UNIT_WORD[unit] + "."; F.qty.focus(); return; }
     var t = calcTotals(L, qty, unit);
     if (!t) { err.textContent = "Enter the weight of 1 piece to convert between pieces and grams."; F.pieceG.focus(); return; }
     var item = { name: name, meal: sheetMeal, qty: qty, unit: unit, kcal: r2(t.kcal), p: r2(t.p), c: r2(t.c), f: r2(t.f), fib: r2(t.fib), label: L };
