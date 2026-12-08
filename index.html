@@ -338,12 +338,6 @@ button { cursor: pointer; }
 .badge { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; background: var(--gold-soft); color: var(--ink); border-radius: 14px; padding: 10px 12px; font-size: 14px; }
 .badge svg { width: 26px; height: 26px; flex: none; color: var(--ink); fill: var(--gold); }
 .badge b { display: block; font-family: var(--font-display); font-size: 16px; color: var(--ink); }
-.streaks { display: grid; grid-template-columns: 1fr; gap: 10px; }
-.streak { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 12px 14px; display: flex; gap: 10px; align-items: center; }
-.streak svg { width: 24px; height: 24px; flex: none; color: var(--protein); }
-.streak.on svg { color: var(--ink); fill: var(--gold); }
-.streak strong { font-family: var(--font-display); font-size: 20px; line-height: 1.1; display: block; }
-.streak span { font-size: 12.5px; color: var(--muted); }
 
 /* Reports */
 .sheet.tall { height: calc(100% - env(safe-area-inset-top) - 10px); }
@@ -445,7 +439,6 @@ button { cursor: pointer; }
     <div class="badge" id="dayBadge" hidden></div>
   </section>
 
-  <div class="streaks" id="streaks" hidden></div>
 
 
   <div id="meals" style="display:grid;gap:14px"></div>
@@ -487,11 +480,8 @@ button { cursor: pointer; }
     </div>
 
     <div class="block" id="labelBlock">
-      <div class="blockhead">Edit nutrition</div>
+      <div class="blockhead" id="labelFor">Edit nutrition</div>
       <div class="labelbody" id="labelBody">
-        <div class="field"><label for="lRef">Values per</label>
-          <div class="qtyrow"><input id="lRef" type="number" inputmode="decimal" min="0" step="any" value="100"><div class="seg seg3u" id="refUnitSeg" role="group" aria-label="Label unit"><button type="button" data-unit="g">g</button><button type="button" data-unit="ml">ml</button><button type="button" data-unit="pc">no.</button></div></div>
-        </div>
         <div class="row2">
           <div class="field"><label for="fKcal">Calories</label><input id="fKcal" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
           <div class="field p"><label for="fP">Protein g</label><input id="fP" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
@@ -503,7 +493,7 @@ button { cursor: pointer; }
         <div class="row2">
           <div class="field fib"><label for="fFib">Fibre g</label><input id="fFib" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
         </div>
-        <p class="hint" id="labelHint">Enter the values from the pack for the amount above (for example per 100 g). The app works out your quantity from these, and remembers them for this food. Leave Calories empty to work it out from protein, carbs and fat.</p>
+        <p class="hint" id="labelHint">These values are for the quantity above. Change the quantity and they scale with it. Leave Calories empty to work it out from protein, carbs and fat.</p>
         <p class="warn" id="labelWarn" hidden></p>
       </div>
     </div>
@@ -898,8 +888,11 @@ button { cursor: pointer; }
   }
 
   // ---------- add food: nutrition label × how much you had ----------
-  var F = { name: $("#fName"), ref: $("#lRef"), kcal: $("#fKcal"), p: $("#fP"), c: $("#fC"), f: $("#fF"), fib: $("#fFib"), qty: $("#fQty"), pieceG: $("#fPieceG") };
-  var refUnit = "g", unit = "g", picked = null;
+  var F = { name: $("#fName"), kcal: $("#fKcal"), p: $("#fP"), c: $("#fC"), f: $("#fF"), fib: $("#fFib"), qty: $("#fQty"), pieceG: $("#fPieceG") };
+  var unit = "g", picked = null;
+  var KEYS = ["kcal", "p", "c", "f", "fib"];
+  function blankLabel(u) { return { ref: u === "pc" ? 1 : 100, refUnit: u || "g", kcal: 0, p: 0, c: 0, f: 0, fib: 0, pieceG: 0, kcalAuto: true }; }
+  var curL = blankLabel("g"); // the food's exact values, kept per 100 g / ml or per 1 piece
   var UNIT_WORD = { g: "grams", ml: "ml", pc: "number of pieces" };
   function unitLabel(u) { return u === "pc" ? "no." : (u || "g"); }
   function nv(el) { var x = parseFloat(String(el.value).replace(",", ".")); return isFinite(x) && x > 0 ? x : 0; }
@@ -907,10 +900,30 @@ button { cursor: pointer; }
 
   // the label exactly as typed
   function readLabel() {
-    var L = { ref: nv(F.ref), refUnit: refUnit, kcal: nv(F.kcal), p: nv(F.p), c: nv(F.c), f: nv(F.f), fib: nv(F.fib), pieceG: nv(F.pieceG) };
-    L.kcalAuto = F.kcal.value.trim() === "";
+    var L = Object.assign({}, curL, { pieceG: nv(F.pieceG) });
     if (L.kcalAuto) L.kcal = kcalFromMacros(L.p, L.c, L.f);
     return L;
+  }
+  // show the values for the quantity above (skips the box you are typing in)
+  function showFields() {
+    var q = nv(F.qty), a = q ? amountInLabelUnits(curL, q, unit) : NaN, s = isFinite(a) && curL.ref ? a / curL.ref : null;
+    KEYS.forEach(function (k) {
+      if (document.activeElement === F[k]) return;
+      if (k === "kcal" && curL.kcalAuto) { F.kcal.value = ""; return; }
+      F[k].value = s != null && curL[k] ? String(r2(curL[k] * s)) : "";
+    });
+    $("#labelFor").textContent = q ? "Edit nutrition for " + r2(q) + " " + unitLabel(unit) : "Edit nutrition";
+  }
+  // a value typed for the quantity above: store it, and keep the others exact
+  function onField(k) {
+    var q = nv(F.qty), a = q ? amountInLabelUnits(curL, q, unit) : NaN, base = unit === "pc" ? 1 : 100;
+    var n = { ref: base, refUnit: unit, pieceG: curL.pieceG, kcalAuto: k === "kcal" ? F.kcal.value.trim() === "" : curL.kcalAuto };
+    var per = base / (q || base);
+    if (q && isFinite(a) && curL.ref) {
+      var s = a / curL.ref;
+      KEYS.forEach(function (x) { n[x] = x === k ? nv(F[x]) * per : curL[x] * s * per; });
+    } else KEYS.forEach(function (x) { n[x] = nv(F[x]) * per; });
+    curL = n;
   }
   // how much of the label's unit you had (g and ml are treated alike; pieces need a piece weight)
   function amountInLabelUnits(L, qty, u) {
@@ -924,22 +937,22 @@ button { cursor: pointer; }
     var m = a / L.ref;
     return { kcal: L.kcal * m, p: L.p * m, c: L.c * m, f: L.f * m, fib: L.fib * m };
   }
-  function needsPiece() { return (refUnit === "pc") !== (unit === "pc"); }
+  function needsPiece() { return (curL.refUnit === "pc") !== (unit === "pc"); }
 
   function syncSegs() {
-    $("#refUnitSeg").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.unit === refUnit)); });
     $("#unitSeg").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.unit === unit)); });
     $("#pieceRow").hidden = !needsPiece() && !nv(F.pieceG);
   }
   function updateFoodPreview() {
     var L = readLabel(), mk = kcalFromMacros(L.p, L.c, L.f);
-    F.kcal.placeholder = L.kcalAuto && mk > 0 ? Math.round(mk) + " (from macros)" : "0";
+    var tq = calcTotals(L, nv(F.qty), unit);
+    F.kcal.placeholder = L.kcalAuto && mk > 0 && tq ? Math.round(tq.kcal) + " (from macros)" : "0";
     var warn = $("#labelWarn");
     if (!L.kcalAuto && mk > 0 && L.kcal > 0 && Math.abs(L.kcal - mk) / L.kcal > 0.2) {
       warn.hidden = false;
       warn.textContent = "Check the label: protein, carbs and fat add up to " + Math.round(mk) + " kcal, not " + Math.round(L.kcal) + ".";
     } else warn.hidden = true;
-    syncSegs();
+    syncSegs(); showFields();
     var box = $("#foodPreview"); box.textContent = "";
     var q = nv(F.qty), noLabel = !(L.kcal || L.p || L.c || L.f);
     var t = noLabel ? null : calcTotals(L, q, unit);
@@ -957,7 +970,7 @@ button { cursor: pointer; }
     });
     box.appendChild(grid);
     var note;
-    if (!t) note = noLabel ? "Enter this food's values below once. After that, just change the quantity." : !L.ref ? "Enter the amount the values are for." : !q ? "Enter the quantity." : "Enter the weight of 1 piece to convert between pieces and grams.";
+    if (!t) note = noLabel ? "Enter this food's values below once. After that, just change the quantity." : !q ? "Enter the quantity." : "Enter the weight of 1 piece to convert between pieces and grams.";
     else { var left = Math.round((state.settings.goals.kcal || 0) - sum(state.day.entries.filter(function (e) { return e.id !== editingId; })).kcal - t.kcal); note = left >= 0 ? "Leaves " + left + " kcal for the day." : "Puts the day " + (-left) + " kcal over."; }
     box.appendChild(el("div", "rleft", note));
   }
@@ -972,17 +985,10 @@ button { cursor: pointer; }
     if (open) setTimeout(function () { $("#labelBlock").scrollIntoView({ behavior: "smooth", block: "nearest" }); F.kcal.focus({ preventScroll: true }); }, 60);
   });
   function clearErr() { $("#foodErr").textContent = ""; }
-  [F.ref, F.kcal, F.p, F.c, F.f, F.fib, F.qty, F.pieceG].forEach(function (inp) { inp.addEventListener("input", function () { clearErr(); updateFoodPreview(); }); });
+  KEYS.forEach(function (k) { F[k].addEventListener("input", function () { clearErr(); onField(k); updateFoodPreview(); }); });
+  [F.qty, F.pieceG].forEach(function (inp) { inp.addEventListener("input", function () { clearErr(); updateFoodPreview(); }); });
 
   function labelEmpty() { return !nv(F.kcal) && !nv(F.p) && !nv(F.c) && !nv(F.f) && !nv(F.fib); }
-  $("#refUnitSeg").querySelectorAll("button").forEach(function (b) {
-    b.addEventListener("click", function () {
-      var nu = b.dataset.unit; if (nu === refUnit) return;
-      if (nu === "pc" && nv(F.ref) === 100) F.ref.value = "1";
-      else if (refUnit === "pc" && nu !== "pc" && nv(F.ref) === 1) F.ref.value = "100";
-      refUnit = nu; updateFoodPreview();
-    });
-  });
   $("#unitSeg").querySelectorAll("button").forEach(function (b) {
     b.addEventListener("click", function () {
       var nu = b.dataset.unit, old = unit, q = nv(F.qty), pg = nv(F.pieceG); if (nu === old) return;
@@ -990,7 +996,7 @@ button { cursor: pointer; }
       else if (old === "pc" && nu !== "pc") F.qty.value = pg && q ? String(r1(q * pg)) : "100";
       unit = nu;
       // a new food with an empty label follows the unit you chose
-      if (!picked && labelEmpty()) { refUnit = nu; F.ref.value = nu === "pc" ? "1" : "100"; }
+      if (labelEmpty()) curL = blankLabel(nu);
       updateFoodPreview();
     });
   });
@@ -1142,9 +1148,9 @@ button { cursor: pointer; }
   function closeResults() { list.hidden = true; F.name.setAttribute("aria-expanded", "false"); }
   function setNum(inp, v) { inp.value = v ? String(r2(v)) : ""; }
   function fillLabel(L) {
-    refUnit = L.refUnit || "g"; setNum(F.ref, L.ref || (refUnit === "pc" ? 1 : 100));
-    F.kcal.value = L.kcalAuto ? "" : (L.kcal ? String(r2(L.kcal)) : "");
-    setNum(F.p, L.p); setNum(F.c, L.c); setNum(F.f, L.f); setNum(F.fib, L.fib); setNum(F.pieceG, L.pieceG);
+    curL = Object.assign(blankLabel(L.refUnit || "g"), L);
+    if (!curL.ref) curL.ref = curL.refUnit === "pc" ? 1 : 100;
+    setNum(F.pieceG, L.pieceG);
   }
   function pick(m) {
     F.name.value = m.name; picked = m.name;
@@ -1182,7 +1188,7 @@ button { cursor: pointer; }
       setLabelOpen(false);
     } else {
       setLabelOpen(true);
-      F.name.value = ""; refUnit = "g"; unit = "g"; F.ref.value = "100"; F.qty.value = "100";
+      F.name.value = ""; unit = "g"; F.qty.value = "100"; curL = blankLabel("g");
       ["kcal", "p", "c", "f", "fib", "pieceG"].forEach(function (k) { F[k].value = ""; });
     }
     updateFoodPreview();
@@ -1202,7 +1208,6 @@ button { cursor: pointer; }
     var name = F.name.value.trim(), L = readLabel(), qty = nv(F.qty), err = $("#foodErr");
     if (!name) { err.textContent = "Choose one of your foods or type a name."; F.name.focus(); return; }
     if (!L.kcal && !L.p && !L.c && !L.f) { setLabelOpen(true); err.textContent = "Enter the calories, or protein, carbs and fat, from the label."; F.kcal.focus(); return; }
-    if (!L.ref) { setLabelOpen(true); err.textContent = "Enter the amount the label values are for."; F.ref.focus(); return; }
     if (!qty) { err.textContent = "Enter the quantity, in " + UNIT_WORD[unit] + "."; F.qty.focus(); return; }
     var t = calcTotals(L, qty, unit);
     if (!t) { err.textContent = "Enter the weight of 1 piece to convert between pieces and grams."; F.pieceG.focus(); return; }
@@ -1387,37 +1392,9 @@ button { cursor: pointer; }
     for (var i = 0; i < 7; i++) { var s = dayStats(shiftKey(ws, i)); if (s) tot += s.p; }
     return tot >= 7 * goalsNow().p - 0.05;
   }
-  function dailyStreak() {
-    var k = todayKey(), n = 0, s = dayStats(k);
-    if (!(s && s.pHit)) k = shiftKey(k, -1); // today still counts as in progress
-    while ((s = dayStats(k)) && s.pHit) { n++; k = shiftKey(k, -1); }
-    return n;
-  }
-  function bestDaily() {
-    var best = 0, cur = 0, prev = null;
-    Object.keys(allDays).sort().forEach(function (k) {
-      var s = dayStats(k);
-      if (s && s.pHit) { cur = prev && shiftKey(prev, 1) === k ? cur + 1 : 1; prev = k; if (cur > best) best = cur; }
-      else { cur = 0; prev = null; }
-    });
-    return best;
-  }
-  function weeklyStreak() {
-    var ws = weekStart(todayKey()), n = 0;
-    if (!weekMet(ws)) ws = shiftKey(ws, -7); // this week is still in progress
-    while (n < 520 && weekMet(ws)) { n++; ws = shiftKey(ws, -7); }
-    return n;
-  }
-  function bestWeekly() {
-    var keys = Object.keys(allDays).sort(); if (!keys.length) return 0;
-    var ws = weekStart(keys[0]), end = weekStart(todayKey()), best = 0, cur = 0;
-    while (ws <= end) { if (weekMet(ws)) { cur++; if (cur > best) best = cur; } else cur = 0; ws = shiftKey(ws, 7); }
-    return best;
-  }
   function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
 
   var TROPHY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
-  var FLAME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-2.7 7-6.6 0-3.4-2.3-5.6-4-7.4-.4 2-1.5 3.2-2.7 3.6C13 8 11.5 5 9 2.5 9 6 5 9 5 15.4 5 19.3 8 22 12 22z"/></svg>';
 
   // ---------- measurements (weight + waist, time-stamped) ----------
   var METRICS = { weight: { name: "Weight", unit: "kg", min: 20, max: 400, recent: 7 }, waist: { name: "Waist", unit: "in", min: 15, max: 100, recent: 30 } };
@@ -1647,16 +1624,6 @@ button { cursor: pointer; }
       txt.appendChild(document.createTextNode(fmtG(s.p) + " g protein, within your " + Math.round(g.kcal).toString() + " kcal goal."));
       badge.appendChild(txt);
     }
-    // streaks
-    var box = $("#streaks");
-    if (!historyReady) { box.hidden = true; return; }
-    var d = dailyStreak();
-    box.hidden = false; box.textContent = "";
-    [[d, "day", "Daily protein streak"]].forEach(function (x) {
-      var c = el("div", "streak" + (x[0] > 0 ? " on" : "")); c.innerHTML = FLAME;
-      var t = el("div"); t.appendChild(el("strong", "num", plural(x[0], x[1]))); t.appendChild(el("span", null, x[2]));
-      c.appendChild(t); box.appendChild(c);
-    });
   }
 
   // ---------- reports ----------
@@ -1789,34 +1756,6 @@ button { cursor: pointer; }
     });
     body.appendChild(grid);
 
-    // protein goal hits + goal days
-    var row = el("div", "row2b");
-    var pt = el("div", "rtile"); pt.style.setProperty("--c", "var(--protein)");
-    pt.appendChild(el("span", "k", "Protein goal hit"));
-    var pv = el("span", "v num", String(ps.pHit)); pv.appendChild(el("small", null, " of " + plural(ps.logged, "day"))); pt.appendChild(pv);
-    if (rTab === "week") {
-      var dots = el("div", "dots");
-      for (var k = a; k <= b; k = shiftKey(k, 1)) { var s = k > t ? null : dayStats(k); dots.appendChild(el("i", s ? (s.pHit ? "hit" : "log") : "")); }
-      pt.appendChild(dots);
-    } else pt.appendChild(el("span", "s", ps.logged ? Math.round(ps.pHit / ps.logged * 100) + "% of logged days" : "No days logged yet"));
-    row.appendChild(pt);
-    var gt = el("div", "rtile"); gt.style.setProperty("--c", "var(--ink)");
-    gt.appendChild(el("span", "k", "Goal days"));
-    var gv = el("span", "v num", String(ps.goalDays)); gv.appendChild(el("small", null, " of " + ps.logged)); gt.appendChild(gv);
-    gt.appendChild(el("span", "s", "Protein hit and within calories"));
-    row.appendChild(gt);
-    body.appendChild(row);
-
-    // streaks
-    var srow = el("div", "row2b"); srow.style.gridTemplateColumns = "1fr";
-    [[dailyStreak(), bestDaily(), "day", "Daily protein streak"]].forEach(function (x) {
-      var tile = el("div", "rtile"); tile.style.setProperty("--c", "var(--protein)");
-      tile.appendChild(el("span", "k", x[3]));
-      tile.appendChild(el("span", "v num", plural(x[0], x[2])));
-      tile.appendChild(el("span", "s", "Best: " + plural(x[1], x[2])));
-      srow.appendChild(tile);
-    });
-    body.appendChild(srow);
     body.appendChild(measureSection(a, b));
     body.appendChild(el("p", "rnote", "Averages count only the days you logged food. Results use your current goals. Tap a bar to open that day."));
   }
